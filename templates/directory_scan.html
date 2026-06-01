@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+
+{% block title %}System Dir Scanner - Smart Campus{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4 font-weight-bold">Directory Scanner & Exception Handler</h2>
+
+    <div class="row">
+        <!-- Input & Exception Simulation Column -->
+        <div class="col-lg-5 mb-4">
+            <div class="card-custom h-100">
+                <h4 class="font-weight-bold mb-3">
+                    <i class="bi bi-folder-symlink-fill text-danger"></i> Scanner Settings
+                </h4>
+                <p class="text-secondary mb-4">
+                    Enter a directory path to scan. This module runs safety verification rules and triggers custom Python exceptions for error handling.
+                </p>
+
+                <form action="{{ url_for('directory_scan.scan_directory') }}" method="POST" class="mb-4">
+                    <div class="mb-3">
+                        <label for="target_path" class="form-label font-weight-bold">Target Path</label>
+                        <input type="text" class="form-control form-control-custom" id="target_path" name="target_path" 
+                               placeholder="e.g. reports, uploads, modules, or absolute path" 
+                               value="{{ user_path_input if user_path_input else '.' }}">
+                        <small class="text-secondary">Provide a relative path (inside project folder) or an absolute path.</small>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary-custom w-100 d-flex align-items-center justify-content-center gap-2">
+                        <i class="bi bi-search"></i> Scan Directory
+                    </button>
+                </form>
+
+                <!-- Exception Simulation Buttons -->
+                <h5 class="font-weight-bold mb-3"><i class="bi bi-bug-fill text-warning"></i> Simulate Lab Exceptions</h5>
+                <p class="text-secondary small mb-3">
+                    Click any quick-link below to test the custom exception handling flows:
+                </p>
+                <div class="d-grid gap-2">
+                    <!-- Trigger RestrictedPathError -->
+                    <form action="{{ url_for('directory_scan.scan_directory') }}" method="POST">
+                        <input type="hidden" name="target_path" value="C:/Windows">
+                        <button type="submit" class="btn btn-outline-danger btn-sm text-start w-100 p-2">
+                            <i class="bi bi-shield-lock-fill"></i> Trigger <strong>RestrictedPathError</strong> (Scan C:/Windows)
+                        </button>
+                    </form>
+                    
+                    <!-- Trigger DirectoryNotFoundError -->
+                    <form action="{{ url_for('directory_scan.scan_directory') }}" method="POST">
+                        <input type="hidden" name="target_path" value="non_existent_folder_xyz">
+                        <button type="submit" class="btn btn-outline-warning btn-sm text-start w-100 p-2">
+                            <i class="bi bi-question-circle-fill"></i> Trigger <strong>DirectoryNotFoundError</strong> (Missing folder)
+                        </button>
+                    </form>
+                    
+                    <!-- Scan Valid reports Folder -->
+                    <form action="{{ url_for('directory_scan.scan_directory') }}" method="POST">
+                        <input type="hidden" name="target_path" value="reports">
+                        <button type="submit" class="btn btn-outline-success btn-sm text-start w-100 p-2">
+                            <i class="bi bi-check-circle-fill"></i> Scan Valid Folder (<strong>reports</strong>)
+                        </button>
+                    </form>
+
+                    <!-- Scan Valid modules Folder -->
+                    <form action="{{ url_for('directory_scan.scan_directory') }}" method="POST">
+                        <input type="hidden" name="target_path" value="modules">
+                        <button type="submit" class="btn btn-outline-primary btn-sm text-start w-100 p-2">
+                            <i class="bi bi-folder-check"></i> Scan Valid Folder (<strong>modules</strong>)
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Directory Tree Output Column -->
+        <div class="col-lg-7 mb-4">
+            <div class="card-custom h-100">
+                <h4 class="font-weight-bold mb-3">
+                    <i class="bi bi-diagram-3-fill text-accent"></i> Tree Structure Console
+                </h4>
+                
+                {% if scan_results is not none %}
+                    <p class="text-secondary mb-3">
+                        Scanning location: <code class="text-accent">{{ path_scanned }}</code>
+                    </p>
+                    
+                    <!-- Recursively render directory structure -->
+                    <div class="border rounded p-4 bg-primary bg-opacity-25" style="max-height: 480px; overflow-y: auto;">
+                        {% macro render_node(nodes) %}
+                            <ul class="directory-tree">
+                                {% for node in nodes %}
+                                    <li>
+                                        {% if node.is_dir %}
+                                            <span class="folder"><i class="bi bi-folder-fill me-1"></i> {{ node.name }}</span>
+                                            {% if node.children %}
+                                                {{ render_node(node.children) }}
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="file">
+                                                <i class="bi bi-file-earmark-code me-1 text-secondary"></i> {{ node.name }}
+                                                {% if node.size is defined %}
+                                                    <small class="text-muted">({{ node.size }} bytes)</small>
+                                                {% endif %}
+                                            </span>
+                                        {% endif %}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% endmacro %}
+                        
+                        {{ render_node(scan_results) }}
+                    </div>
+                {% else %}
+                    <div class="text-center p-5 text-secondary">
+                        <i class="bi bi-hdd-network fs-1 d-block mb-3"></i>
+                        No active scan running. Provide a path or click a quick-link simulation to scan.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

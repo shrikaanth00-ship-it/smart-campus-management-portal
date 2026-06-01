@@ -1,0 +1,209 @@
+{% extends 'base.html' %}
+
+{% block title %}Algorithm Visualizer - Smart Campus{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4 font-weight-bold">Sorting & Searching Student IDs</h2>
+    
+    <div class="row">
+        <!-- Input & Configuration Card -->
+        <div class="col-lg-5 mb-4">
+            <div class="card-custom h-100">
+                <h4 class="font-weight-bold mb-3"><i class="bi bi-gear-fill text-info"></i> Visualizer Settings</h4>
+                <p class="text-secondary mb-4">
+                    Enter a list of Student IDs, then select whether to run sorting algorithms (Bubble Sort, Selection Sort) or search algorithms (Linear Search, Binary Search).
+                </p>
+
+                <form id="algoForm">
+                    <div class="mb-3">
+                        <label for="input_list" class="form-label font-weight-bold">Student IDs List (Comma Separated)</label>
+                        <textarea class="form-control form-control-custom" id="input_list" name="input_list" rows="3" required>{{ default_list }}</textarea>
+                        <small class="text-secondary">Default pre-filled from registered database students.</small>
+                    </div>
+
+                    <!-- Action Tabs -->
+                    <div class="mb-4">
+                        <label class="form-label font-weight-bold">Operation Type</label>
+                        <div class="d-flex gap-3">
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="action" id="action_sort" value="sort" checked>
+                                <label class="form-check-label font-weight-bold text-success" for="action_sort">
+                                    <i class="bi bi-sort-alpha-down"></i> Sort List
+                                </label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="action" id="action_search" value="search">
+                                <label class="form-check-label font-weight-bold text-danger" for="action_search">
+                                    <i class="bi bi-search"></i> Search ID
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sorting Options -->
+                    <div id="sort_options_div" class="mb-3">
+                        <label for="sort_algo" class="form-label font-weight-bold">Sorting Algorithm</label>
+                        <select class="form-select form-control-custom" id="sort_algo" name="sort_algo">
+                            <option value="bubble">Bubble Sort</option>
+                            <option value="selection">Selection Sort</option>
+                        </select>
+                    </div>
+
+                    <!-- Searching Options -->
+                    <div id="search_options_div" class="mb-3 d-none">
+                        <div class="mb-3">
+                            <label for="search_algo" class="form-label font-weight-bold">Searching Algorithm</label>
+                            <select class="form-select form-control-custom" id="search_algo" name="search_algo">
+                                <option value="linear">Linear Search</option>
+                                <option value="binary">Binary Search (Pre-sorts Array)</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="target" class="form-label font-weight-bold">Search Target ID</label>
+                            <input type="text" class="form-control form-control-custom" id="target" name="target" placeholder="e.g. USN101">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary-custom w-100 mt-3 d-flex align-items-center justify-content-center gap-2">
+                        <i class="bi bi-play-circle-fill"></i> Run Algorithm
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Output & Trace Visualization Card -->
+        <div class="col-lg-7 mb-4">
+            <div class="card-custom h-100" id="outputCard">
+                <h4 class="font-weight-bold mb-3"><i class="bi bi-code-square text-accent"></i> Execution Console</h4>
+                <p class="text-secondary mb-4" id="consolePlaceholder">
+                    Select an operation and click "Run Algorithm" to see execution statistics and step-by-step logs.
+                </p>
+
+                <!-- Statistics Widgets (Hidden initially) -->
+                <div id="statsPanel" class="d-none mb-4">
+                    <div class="row text-center">
+                        <div class="col-sm-4 mb-2">
+                            <div class="border rounded p-3">
+                                <small class="text-muted d-block">Algorithm</small>
+                                <strong id="resAlgo" class="fs-5 text-accent">-</strong>
+                            </div>
+                        </div>
+                        <div class="col-sm-4 mb-2">
+                            <div class="border rounded p-3">
+                                <small class="text-muted d-block">Time Elapsed</small>
+                                <strong id="resTime" class="fs-5 text-success">-</strong>
+                            </div>
+                        </div>
+                        <div class="col-sm-4 mb-2">
+                            <div class="border rounded p-3">
+                                <small class="text-muted d-block">Comparisons</small>
+                                <strong id="resComparisons" class="fs-5 text-info">-</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row text-center mt-2 d-none" id="swapsWidgetRow">
+                        <div class="col-12">
+                            <div class="border rounded p-3">
+                                <small class="text-muted d-block">Element Swaps</small>
+                                <strong id="resSwaps" class="fs-5 text-warning">-</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Trace Log Block (Hidden initially) -->
+                <div id="tracePanel" class="d-none">
+                    <h5 class="font-weight-bold mb-2">Algorithm Execution Trace:</h5>
+                    <div class="trace-container" id="traceContainer">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const actionSort = document.getElementById("action_sort");
+        const actionSearch = document.getElementById("action_search");
+        const sortOptions = document.getElementById("sort_options_div");
+        const searchOptions = document.getElementById("search_options_div");
+        const algoForm = document.getElementById("algoForm");
+
+        // Toggle UI options
+        actionSort.addEventListener("change", function() {
+            sortOptions.classList.remove("d-none");
+            searchOptions.classList.add("d-none");
+        });
+
+        actionSearch.addEventListener("change", function() {
+            sortOptions.classList.add("d-none");
+            searchOptions.classList.remove("d-none");
+        });
+
+        // Submit form via AJAX
+        algoForm.addEventListener("submit", function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(algoForm);
+            
+            fetch("{{ url_for('sorting_searching.run_algorithm') }}", {
+                method: "POST",
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    alert(data.error);
+                    return;
+                }
+
+                // Show Stats Panels
+                document.getElementById("consolePlaceholder").classList.add("d-none");
+                document.getElementById("statsPanel").classList.remove("d-none");
+                document.getElementById("tracePanel").classList.remove("d-none");
+
+                // Render metrics
+                document.getElementById("resAlgo").innerText = data.algo;
+                document.getElementById("resTime").innerText = data.time_ms + " ms";
+                document.getElementById("resComparisons").innerText = data.comparisons;
+                
+                const swapsRow = document.getElementById("swapsWidgetRow");
+                if (data.action === 'sort') {
+                    swapsRow.classList.remove("d-none");
+                    document.getElementById("resSwaps").innerText = data.swaps;
+                } else {
+                    swapsRow.classList.add("d-none");
+                }
+
+                // Render execution trace logs
+                const traceContainer = document.getElementById("traceContainer");
+                traceContainer.innerHTML = "";
+                
+                data.trace.forEach(line => {
+                    const div = document.createElement("div");
+                    div.className = "trace-line";
+                    
+                    // Highlight successes or headers
+                    if (line.includes("MATCH FOUND") || line.includes("Final Sorted List")) {
+                        div.classList.add("highlight");
+                    }
+                    div.innerText = line;
+                    traceContainer.appendChild(div);
+                });
+                
+                // Auto scroll to top of trace
+                traceContainer.scrollTop = 0;
+            })
+            .catch(err => {
+                console.error("AJAX Error running algorithm:", err);
+                alert("An error occurred while running the algorithm on the server.");
+            });
+        });
+    });
+</script>
+{% endblock %}

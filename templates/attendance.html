@@ -1,0 +1,396 @@
+{% extends 'base.html' %}
+
+{% block title %}Attendance Management - Smart Campus{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h2 class="font-weight-bold text-gradient-primary m-0"><i class="bi bi-calendar-check-fill text-danger me-2"></i>Attendance Management</h2>
+            <p class="text-secondary small m-0">Track and assess daily student classroom attendance metrics.</p>
+        </div>
+        <div>
+            <a href="#analytics" class="btn btn-outline-secondary btn-sm" id="btnScrollAnalytics">
+                <i class="bi bi-graph-up-arrow"></i> Quick Stats
+            </a>
+        </div>
+    </div>
+
+    <!-- Attendance Panel Tabs -->
+    <div class="card-custom border-0 p-0 shadow-lg" style="background-color: var(--bg-secondary); border-radius: 16px; overflow: hidden;">
+        <div class="card-header bg-transparent border-bottom border-secondary border-opacity-25 px-4 pt-3">
+            <ul class="nav nav-tabs border-0 flex-wrap gap-2" id="attendanceTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active border-0 text-secondary fw-semibold py-3 px-4 position-relative" id="mark-tab" data-bs-toggle="tab" data-bs-target="#mark-content" type="button" role="tab" aria-controls="mark-content" aria-selected="true" style="background: transparent;">
+                        <i class="bi bi-pencil-square me-1 text-primary"></i> Mark Attendance
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link border-0 text-secondary fw-semibold py-3 px-4 position-relative" id="log-tab" data-bs-toggle="tab" data-bs-target="#log-content" type="button" role="tab" aria-controls="log-content" aria-selected="false" style="background: transparent;">
+                        <i class="bi bi-card-list me-1 text-success"></i> Attendance Logs
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link border-0 text-secondary fw-semibold py-3 px-4 position-relative" id="defaulter-tab" data-bs-toggle="tab" data-bs-target="#defaulter-content" type="button" role="tab" aria-controls="defaulter-content" aria-selected="false" style="background: transparent;">
+                        <i class="bi bi-exclamation-triangle me-1 text-warning"></i> Defaulter List (Under 75%)
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link border-0 text-secondary fw-semibold py-3 px-4 position-relative" id="charts-tab" data-bs-toggle="tab" data-bs-target="#charts-content" type="button" role="tab" aria-controls="charts-content" aria-selected="false" style="background: transparent;">
+                        <i class="bi bi-pie-chart me-1 text-danger"></i> Analytics Charts
+                    </button>
+                </li>
+            </ul>
+        </div>
+
+        <div class="tab-content p-4" id="attendanceTabsContent">
+            <!-- TAB 1: MARK ATTENDANCE -->
+            <div class="tab-pane fade show active" id="mark-content" role="tabpanel" aria-labelledby="mark-tab">
+                <form action="{{ url_for('attendance.mark_attendance') }}" method="POST">
+                    <div class="row align-items-center mb-4">
+                        <div class="col-md-4">
+                            <label class="text-secondary small fw-bold mb-2">Marking Date</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-transparent border-secondary border-opacity-25"><i class="bi bi-calendar"></i></span>
+                                <input type="date" name="date" id="markingDateSelect" class="form-control form-control-custom text-primary" value="{{ marking_date }}" max="{{ today }}" required>
+                            </div>
+                        </div>
+                        <div class="col-md-8 text-md-end mt-3 mt-md-0">
+                            <span class="text-secondary small me-3"><i class="bi bi-info-circle me-1"></i> Selecting a date loads existing records if previously marked.</span>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-custom align-middle">
+                            <thead>
+                                <tr>
+                                    <th>USN / ID</th>
+                                    <th>Student Name</th>
+                                    <th>Attendance Percentage</th>
+                                    <th class="text-center" style="width: 320px;">Mark Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for s in students %}
+                                <tr>
+                                    <td class="font-monospace fw-bold">{{ s.student_id }}</td>
+                                    <td>{{ s.name }}</td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="progress flex-grow-1" style="height: 6px; border-radius: 10px;">
+                                                <div class="progress-bar {% if s.percentage >= 85 %}bg-success{% elif s.percentage >= 75 %}bg-warning{% else %}bg-danger{% endif %}" role="progressbar" style="width: {{ s.percentage }}%;" aria-valuenow="{{ s.percentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                            </div>
+                                            <span class="small fw-bold {% if s.percentage >= 85 %}text-success{% elif s.percentage >= 75 %}text-warning{% else %}text-danger{% endif %}">{{ s.percentage }}%</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex justify-content-center gap-3">
+                                            {% set cur_status = marked_statuses.get(s.student_id, 'Present') %}
+                                            <div class="form-check form-check-inline m-0">
+                                                <input class="form-check-input btn-check" type="radio" name="status_{{ s.student_id }}" id="pres_{{ s.student_id }}" value="Present" {% if cur_status == 'Present' %}checked{% endif %}>
+                                                <label class="btn btn-outline-success btn-sm px-3 rounded-pill" for="pres_{{ s.student_id }}">Present</label>
+                                            </div>
+                                            <div class="form-check form-check-inline m-0">
+                                                <input class="form-check-input btn-check" type="radio" name="status_{{ s.student_id }}" id="late_{{ s.student_id }}" value="Late" {% if cur_status == 'Late' %}checked{% endif %}>
+                                                <label class="btn btn-outline-warning btn-sm px-3 rounded-pill" for="late_{{ s.student_id }}">Late</label>
+                                            </div>
+                                            <div class="form-check form-check-inline m-0">
+                                                <input class="form-check-input btn-check" type="radio" name="status_{{ s.student_id }}" id="abs_{{ s.student_id }}" value="Absent" {% if cur_status == 'Absent' %}checked{% endif %}>
+                                                <label class="btn btn-outline-danger btn-sm px-3 rounded-pill" for="abs_{{ s.student_id }}">Absent</label>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-4">No registered students found.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="text-end mt-4">
+                        <button type="submit" class="btn btn-primary-custom px-4"><i class="bi bi-save me-2"></i>Save Attendance Records</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- TAB 2: ATTENDANCE LOGS -->
+            <div class="tab-pane fade" id="log-content" role="tabpanel" aria-labelledby="log-tab">
+                <form method="GET" action="{{ url_for('attendance.view_attendance') }}" class="row g-3 mb-4">
+                    <div class="col-md-3">
+                        <label class="text-secondary small fw-bold mb-1">Date</label>
+                        <input type="date" name="date" class="form-control form-control-custom text-primary" value="{{ filters.date }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="text-secondary small fw-bold mb-1">Student ID / Name</label>
+                        <input type="text" name="student_id" class="form-control form-control-custom text-primary" placeholder="Search ID or name..." value="{{ filters.student }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="text-secondary small fw-bold mb-1">Status</label>
+                        <select name="status" class="form-select form-control-custom text-primary" style="height: 48px; padding-top: 10px;">
+                            <option value="">All Statuses</option>
+                            <option value="Present" {% if filters.status == 'Present' %}selected{% endif %}>Present</option>
+                            <option value="Late" {% if filters.status == 'Late' %}selected{% endif %}>Late</option>
+                            <option value="Absent" {% if filters.status == 'Absent' %}selected{% endif %}>Absent</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end gap-2">
+                        <button type="submit" class="btn btn-primary-custom w-100" style="height: 48px;"><i class="bi bi-filter"></i> Filter</button>
+                        <a href="{{ url_for('attendance.view_attendance') }}" class="btn btn-outline-secondary" style="height: 48px; line-height: 34px;" title="Reset filters"><i class="bi bi-arrow-counterclockwise"></i></a>
+                    </div>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="table table-custom align-middle">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>USN / ID</th>
+                                <th>Student Name</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in logs %}
+                            <tr>
+                                <td class="font-monospace">{{ log.date }}</td>
+                                <td class="font-monospace fw-bold">{{ log.student_id }}</td>
+                                <td>{{ log.name }}</td>
+                                <td>
+                                    {% if log.status == 'Present' %}
+                                        <span class="badge bg-success bg-opacity-15 text-success p-2">Present</span>
+                                    {% elif log.status == 'Late' %}
+                                        <span class="badge bg-warning bg-opacity-15 text-warning p-2">Late</span>
+                                    {% else %}
+                                        <span class="badge bg-danger bg-opacity-15 text-danger p-2">Absent</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-4">No attendance records match the filters.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 3: DEFAULTERS LIST -->
+            <div class="tab-pane fade" id="defaulter-content" role="tabpanel" aria-labelledby="defaulter-tab">
+                <div class="alert alert-warning border-0 p-3 mb-4 rounded-4 small d-flex gap-2 align-items-center">
+                    <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                    <div>
+                        <strong>Defaulters Guard:</strong> Defaulters list filters students whose cumulative classroom attendance falls below <strong>75%</strong>, requiring warnings and counseling.
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-custom align-middle">
+                        <thead>
+                            <tr>
+                                <th>USN / ID</th>
+                                <th>Student Name</th>
+                                <th>Total Days</th>
+                                <th>Absent Counts</th>
+                                <th>Attendance %</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for d in defaulters %}
+                            <tr>
+                                <td class="font-monospace fw-bold">{{ d.student_id }}</td>
+                                <td>{{ d.name }}</td>
+                                <td>{{ d.total_days }} days</td>
+                                <td>{{ d.absent_count }} absences</td>
+                                <td class="text-danger fw-bold">{{ d.percentage }}%</td>
+                                <td>
+                                    <a href="{{ url_for('reports.download_attendance_pdf', student_id=d.student_id) }}" class="btn btn-outline-danger btn-sm rounded-pill px-3">
+                                        <i class="bi bi-file-pdf"></i> Download Audit
+                                    </a>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center text-success py-4"><i class="bi bi-check-circle me-1"></i> Clean Record! No student is currently under 75% attendance.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 4: CHARTS -->
+            <div class="tab-pane fade" id="charts-content" role="tabpanel" aria-labelledby="charts-tab">
+                <div class="row">
+                    <div class="col-md-6 mb-4">
+                        <div class="border border-secondary border-opacity-25 rounded-4 p-4 h-100">
+                            <h5 class="fw-bold mb-3 text-secondary">Attendance Distribution Ratio</h5>
+                            <p class="text-muted small mb-4">Cumulative breakdown of Present, Late, and Absent tallies.</p>
+                            <div class="chart-container" style="height: 250px;">
+                                <canvas id="attendanceStatusChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-4">
+                        <div class="border border-secondary border-opacity-25 rounded-4 p-4 h-100">
+                            <h5 class="fw-bold mb-3 text-secondary">Attendance Trends</h5>
+                            <p class="text-muted small mb-4">Timeline mapping present and absent student counts across marked dates.</p>
+                            <div class="chart-container" style="height: 250px;">
+                                <canvas id="attendanceTrendChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Datepicker event to load attendance on select
+        const dateInput = document.getElementById("markingDateSelect");
+        if (dateInput) {
+            dateInput.addEventListener("change", function() {
+                window.location.href = `{{ url_for('attendance.view_attendance') }}?date=${dateInput.value}`;
+            });
+        }
+
+        // Initialize Attendance Charts if Charts tab is clicked
+        const chartsTabBtn = document.getElementById("charts-tab");
+        let attendanceChartsInitialized = false;
+        let statusChartInstance = null;
+        let trendChartInstance = null;
+
+        function initAttendanceCharts() {
+            if (attendanceChartsInitialized) return;
+
+            const statusCtxEl = document.getElementById("attendanceStatusChart");
+            const trendCtxEl = document.getElementById("attendanceTrendChart");
+
+            if (!statusCtxEl || !trendCtxEl) return;
+
+            const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+            const textMutedColor = isDark ? '#94a3b8' : '#64748b';
+            const gridColor = isDark ? 'rgba(51, 65, 85, 0.5)' : 'rgba(229, 231, 235, 0.5)';
+
+            // Destroy existing instances if any
+            if (statusChartInstance) {
+                statusChartInstance.destroy();
+                statusChartInstance = null;
+            }
+            if (trendChartInstance) {
+                trendChartInstance.destroy();
+                trendChartInstance = null;
+            }
+
+            // Status distribution values
+            const statusStats = {{ stats_status | tojson }};
+            
+            // 1. Status Doughnut Chart
+            statusChartInstance = new Chart(statusCtxEl.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Present', 'Late', 'Absent'],
+                    datasets: [{
+                        data: [statusStats.Present, statusStats.Late, statusStats.Absent],
+                        backgroundColor: [
+                            'rgba(16, 185, 129, 0.85)', // Present
+                            'rgba(245, 158, 11, 0.85)',  // Late
+                            'rgba(239, 68, 68, 0.85)'   // Absent
+                        ],
+                        borderWidth: 2,
+                        borderColor: isDark ? '#1e293b' : '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: textMutedColor, boxWidth: 15, padding: 15 }
+                        }
+                    },
+                    cutout: '65%'
+                }
+            });
+
+            // Trend dates & metrics
+            const trendDates = {{ trend_dates | tojson }};
+            const trendPresent = {{ trend_present | tojson }};
+            const trendAbsent = {{ trend_absent | tojson }};
+
+            // 2. Trend line chart
+            trendChartInstance = new Chart(trendCtxEl.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: trendDates,
+                    datasets: [
+                        {
+                            label: 'Present Students',
+                            data: trendPresent,
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.05)',
+                            borderWidth: 3,
+                            tension: 0.3,
+                            fill: true
+                        },
+                        {
+                            label: 'Absent Students',
+                            data: trendAbsent,
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.05)',
+                            borderWidth: 3,
+                            tension: 0.3,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: textMutedColor }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: gridColor },
+                            ticks: { color: textMutedColor, stepSize: 1 }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: textMutedColor }
+                        }
+                    }
+                }
+            });
+
+            attendanceChartsInitialized = true;
+        }
+
+        if (chartsTabBtn) {
+            chartsTabBtn.addEventListener("shown.bs.tab", function() {
+                initAttendanceCharts();
+            });
+        }
+
+        // Listen for themeChanged custom event
+        window.addEventListener("themeChanged", function(e) {
+            if (attendanceChartsInitialized) {
+                attendanceChartsInitialized = false;
+                initAttendanceCharts();
+            }
+        });
+    });
+</script>
+{% endblock %}

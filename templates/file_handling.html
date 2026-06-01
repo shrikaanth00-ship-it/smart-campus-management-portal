@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+
+{% block title %}Academic File System - Smart Campus{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4 font-weight-bold">Academic File Handling System</h2>
+
+    <div class="row">
+        <!-- Operations Configuration Column -->
+        <div class="col-lg-4 mb-4">
+            <!-- Database Backup Card -->
+            <div class="card-custom mb-4">
+                <h4 class="font-weight-bold mb-3">
+                    <i class="bi bi-cloud-arrow-up-fill text-warning"></i> Flat File Backups
+                </h4>
+                <p class="text-secondary mb-4">
+                    Write all SQLite student databases into a flat-file academic records log (`academic_records.txt`).
+                </p>
+                <form action="{{ url_for('file_handling.backup_database') }}" method="POST">
+                    <button type="submit" class="btn btn-primary-custom w-100 d-flex align-items-center justify-content-center gap-2">
+                        <i class="bi bi-file-earmark-arrow-up"></i> Export Full Backup
+                    </button>
+                </form>
+            </div>
+
+            <!-- Single Student Report Generator -->
+            <div class="card-custom">
+                <h4 class="font-weight-bold mb-3">
+                    <i class="bi bi-file-earmark-medical text-accent"></i> Report Card Generator
+                </h4>
+                <p class="text-secondary mb-4">
+                    Compile student profiles, enrolled courses, credits load, and total bills into a custom text report card file (`report_ID.txt`).
+                </p>
+                {% if students %}
+                    <form action="{{ url_for('file_handling.generate_report_card') }}" method="POST" class="needs-validation" novalidate>
+                        <div class="mb-3">
+                            <label for="student_id" class="form-label font-weight-bold">Select Student</label>
+                            <select class="form-select form-control-custom" id="student_id" name="student_id" required>
+                                <option value="" disabled selected>-- Select Student --</option>
+                                {% for student in students %}
+                                    <option value="{{ student.student_id }}">{{ student.name }} ({{ student.student_id }})</option>
+                                {% endfor %}
+                            </select>
+                            <div class="invalid-feedback">Please select a student.</div>
+                        </div>
+                        <button type="submit" class="btn btn-primary-custom w-100 d-flex align-items-center justify-content-center gap-2">
+                            <i class="bi bi-journal-check"></i> Generate Report Card
+                        </button>
+                    </form>
+                {% else %}
+                    <div class="text-center p-4 border border-dashed rounded text-secondary">
+                        <i class="bi bi-exclamation-triangle fs-2 mb-2 d-block"></i>
+                        Register students first to enable report card generation.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Files list and Viewer Column -->
+        <div class="col-lg-8 mb-4">
+            <div class="card-custom h-100">
+                <h4 class="font-weight-bold mb-3"><i class="bi bi-folder-fill text-warning"></i> Generated Academic Files</h4>
+                <p class="text-secondary mb-4">
+                    Files stored inside the `reports/` folder. Select "View" to inspect contents in-browser or "Download" for local copies.
+                </p>
+
+                <div class="table-responsive mb-4">
+                    <table class="table table-custom w-100">
+                        <thead>
+                            <tr>
+                                <th>Filename</th>
+                                <th>Type</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for file in files %}
+                            <tr>
+                                <td>
+                                    <i class="bi bi-file-earmark-text-fill text-secondary me-2"></i>
+                                    <strong>{{ file }}</strong>
+                                </td>
+                                <td>
+                                    {% if file == "academic_records.txt" %}
+                                        <span class="badge bg-success">Full System Backup</span>
+                                    {% else %}
+                                        <span class="badge bg-primary">Student Report Card</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="d-flex gap-2">
+                                        <a href="{{ url_for('file_handling.files_page', view=file) }}" class="btn btn-sm btn-outline-info">
+                                            <i class="bi bi-eye-fill"></i> View
+                                        </a>
+                                        <a href="{{ url_for('file_handling.download_file', filename=file) }}" class="btn btn-sm btn-outline-success">
+                                            <i class="bi bi-download"></i> Download
+                                        </a>
+                                        <form action="{{ url_for('file_handling.delete_file', filename=file) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this report file from system?');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-trash-fill"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" class="text-center text-secondary py-4">No report files generated yet. Export a backup or generate report cards.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Text File Viewer -->
+                {% if view_filename %}
+                    <div class="mt-4 border rounded p-4 bg-primary bg-opacity-10">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="font-weight-bold m-0 text-accent"><i class="bi bi-terminal-fill"></i> In-Browser File Viewer: {{ view_filename }}</h5>
+                            <a href="{{ url_for('file_handling.files_page') }}" class="btn btn-sm btn-outline-secondary">Close View</a>
+                        </div>
+                        <div class="trace-container" style="background-color: #1e293b; color: #e2e8f0; font-family: 'Courier New', Courier, monospace; height: 350px;">
+                            <pre class="m-0" style="white-space: pre-wrap;">{{ view_content }}</pre>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

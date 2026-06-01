@@ -1,0 +1,1425 @@
+{% extends 'base.html' %}
+
+{% block title %}Student Portal - Smart Campus{% endblock %}
+
+{% block content %}
+<div class="container-fluid" id="student-portal-container">
+    <!-- Student Header Welcome banner -->
+    <div class="card-custom bg-blobs position-relative overflow-hidden p-4 rounded-4 shadow-sm border border-secondary border-opacity-10 mb-4">
+        <div class="bg-blobs">
+            <div class="bg-blob bg-blob-1" style="opacity: 0.08;"></div>
+            <div class="bg-blob bg-blob-2" style="opacity: 0.08;"></div>
+        </div>
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 position-relative z-index-1">
+            <div>
+                <h3 class="font-weight-bold text-gradient-primary m-0">Welcome Back, {{ stats.name }}!</h3>
+                <p class="text-secondary small m-0 mt-1">Here is your student performance dashboard, academic audits, and campus tools.</p>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-primary bg-opacity-10 text-primary p-2 fs-6 fw-bold">Student USN: {{ stats.student_id }}</span>
+                <span class="badge bg-success bg-opacity-10 text-success p-2 fs-6 fw-bold">Class Standing: #{{ stats.class_rank }} / {{ stats.total_students }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- SECTION 1: MAIN DASHBOARD SUMMARY -->
+    <!-- ============================================== -->
+    <div class="student-section fade-in-content" id="dashboard-section">
+        <!-- 4 Key Stat Cards Row -->
+        <div class="row mb-4">
+            <!-- Rank & Standing Card -->
+            <div class="col-xl-3 col-md-6 mb-3">
+                <div class="card-custom py-3 px-4 stat-card h-100 mb-0 shadow-sm">
+                    <div class="stat-icon bg-warning bg-opacity-10 text-warning">
+                        <i class="bi bi-trophy-fill"></i>
+                    </div>
+                    <div class="stat-info">
+                        <div class="stat-value font-weight-bold">Rank #{{ stats.class_rank }}</div>
+                        <div class="stat-label">Class Academic Standing</div>
+                    </div>
+                </div>
+            </div>
+            <!-- Average Score / Marks -->
+            <div class="col-xl-3 col-md-6 mb-3">
+                <div class="card-custom py-3 px-4 stat-card h-100 mb-0 shadow-sm">
+                    <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                        <i class="bi bi-graph-up"></i>
+                    </div>
+                    <div class="stat-info">
+                        <div class="stat-value font-weight-bold">{{ stats.marks }}%</div>
+                        <div class="stat-label">My Average Score (Class: {{ stats.class_average }}%)</div>
+                    </div>
+                </div>
+            </div>
+            <!-- Attendance percentage -->
+            <div class="col-xl-3 col-md-6 mb-3">
+                <div class="card-custom py-3 px-4 stat-card h-100 mb-0 shadow-sm">
+                    <div class="stat-icon bg-info bg-opacity-10 text-info">
+                        <i class="bi bi-calendar-check-fill"></i>
+                    </div>
+                    <div class="stat-info">
+                        <div class="stat-value font-weight-bold">{{ stats.attendance.percentage }}%</div>
+                        <div class="stat-label">Cumulative Attendance</div>
+                    </div>
+                </div>
+            </div>
+            <!-- Tuition Payment status -->
+            <div class="col-xl-3 col-md-6 mb-3">
+                <div class="card-custom py-3 px-4 stat-card h-100 mb-0 shadow-sm">
+                    <div class="stat-icon {% if stats.fees.paid_status == 'Paid' or stats.fees.paid_status == 'Fully Paid' %}bg-success text-success{% elif stats.fees.paid_status == 'Partially Paid' %}bg-warning text-warning{% else %}bg-danger text-danger{% endif %} bg-opacity-10">
+                        <i class="bi bi-currency-dollar"></i>
+                    </div>
+                    <div class="stat-info">
+                        <div class="stat-value font-weight-bold">{{ stats.fees.paid_status }}</div>
+                        <div class="stat-label">Tuition Invoice status</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Profile Preview Card -->
+            <div class="col-lg-5 mb-4">
+                <div class="card-custom h-100 shadow-sm">
+                    <h5 class="font-weight-bold mb-3"><i class="bi bi-person-fill text-info"></i> Academic Profile Details</h5>
+                    <p class="text-secondary small mb-4">Your current details registered in the secure SQLite database.</p>
+                    
+                    <ul class="list-group list-group-flush bg-transparent">
+                        <li class="list-group-item bg-transparent text-secondary border-secondary border-opacity-10 px-0 py-2 d-flex justify-content-between">
+                            <strong>Full Name:</strong> <span class="text-primary">{{ stats.name }}</span>
+                        </li>
+                        <li class="list-group-item bg-transparent text-secondary border-secondary border-opacity-10 px-0 py-2 d-flex justify-content-between">
+                            <strong>Student ID:</strong> <span class="font-monospace fw-bold">{{ stats.student_id }}</span>
+                        </li>
+                        <li class="list-group-item bg-transparent text-secondary border-secondary border-opacity-10 px-0 py-2 d-flex justify-content-between">
+                            <strong>Registered Email:</strong> <span>{{ stats.email }}</span>
+                        </li>
+                        <li class="list-group-item bg-transparent text-secondary border-secondary border-opacity-10 px-0 py-2 d-flex justify-content-between">
+                            <strong>Evaluated Letter Grade:</strong>
+                            <span class="grade-badge {% if stats.grade == 'A' %}grade-badge-a{% elif stats.grade == 'B' %}grade-badge-b{% elif stats.grade == 'C' %}grade-badge-c{% elif stats.grade == 'D' %}grade-badge-d{% elif stats.grade == 'E' %}grade-badge-e{% else %}grade-badge-f{% endif %}">
+                                Grade {{ stats.grade }}
+                            </span>
+                        </li>
+                        <li class="list-group-item bg-transparent text-secondary border-0 px-0 py-2 d-flex justify-content-between align-items-center">
+                            <strong>Enrolled Courses:</strong>
+                            <span class="badge bg-danger bg-opacity-10 text-danger px-3 py-1 rounded-pill">{{ stats.courses_count }} Courses</span>
+                        </li>
+                    </ul>
+                    <div class="mt-4 p-3 rounded bg-light bg-opacity-10 border border-secondary border-opacity-10">
+                        <small class="text-secondary d-block fw-bold mb-1"><i class="bi bi-quote text-warning me-1"></i>Academic Feedback Remarks</small>
+                        <p class="text-secondary small m-0"><em>"{{ stats.remarks }}"</em></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Subject-wise Performance Chart preview -->
+            <div class="col-lg-7 mb-4">
+                <div class="card-custom h-100 shadow-sm">
+                    <h5 class="font-weight-bold mb-3"><i class="bi bi-bar-chart-line-fill text-primary"></i> Subject Performance Breakdown</h5>
+                    <p class="text-secondary small mb-4">Your dynamic grade score percentages mapped per course code.</p>
+                    <div class="chart-container" style="height: 260px;">
+                        <canvas id="subjectBarChartPreview"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Academic Progress Milestones -->
+            <div class="col-lg-12">
+                <div class="card-custom shadow-sm">
+                    <h5 class="font-weight-bold mb-3"><i class="bi bi-activity text-success"></i> Academic Progress Milestones</h5>
+                    <p class="text-secondary small mb-4">Visual progression trace showing scores improvement over the current semester.</p>
+                    <div class="row">
+                        {% for i in range(4) %}
+                        <div class="col-md-3 col-sm-6 mb-3">
+                            <div class="border rounded-4 p-3 bg-light bg-opacity-10 text-center">
+                                <span class="small text-muted d-block font-weight-bold mb-1">{{ stats.progression.milestones[i] }}</span>
+                                <strong class="fs-4 text-primary d-block">{{ stats.progression.marks[i] }}%</strong>
+                                <span class="badge bg-info bg-opacity-10 text-info mt-1">Grade {{ stats.progression.grades[i] }}</span>
+                                <span class="small text-secondary d-block mt-2">Standing Rank: #{{ stats.progression.ranks[i] }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- SECTION 2: MY PROFILE -->
+    <!-- ============================================== -->
+    <div class="student-section d-none fade-in-content" id="profile-section">
+        <div class="card-custom shadow-sm">
+            <h4 class="font-weight-bold mb-3"><i class="bi bi-person-circle text-info"></i> Personal Student Profile</h4>
+            <p class="text-secondary small mb-4">Detailed records from administrative registry files.</p>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <table class="table table-bordered border-secondary border-opacity-10 align-middle">
+                        <tbody>
+                            <tr>
+                                <td class="bg-light bg-opacity-10 fw-bold" style="width: 200px;">Full Name</td>
+                                <td class="text-primary fw-bold">{{ stats.name }}</td>
+                            </tr>
+                            <tr>
+                                <td class="bg-light bg-opacity-10 fw-bold">Student USN / ID</td>
+                                <td class="font-monospace fw-bold">{{ stats.student_id }}</td>
+                            </tr>
+                            <tr>
+                                <td class="bg-light bg-opacity-10 fw-bold">Email Address</td>
+                                <td>{{ stats.email }}</td>
+                            </tr>
+                            <tr>
+                                <td class="bg-light bg-opacity-10 fw-bold">Date of Birth</td>
+                                <td>{{ stats.dob }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="col-md-6">
+                    <table class="table table-bordered border-secondary border-opacity-10 align-middle">
+                        <tbody>
+                            <tr>
+                                <td class="bg-light bg-opacity-10 fw-bold" style="width: 200px;">Current GPA</td>
+                                <td class="text-success fw-bold">{{ stats.gpa }} / 5.0</td>
+                            </tr>
+                            <tr>
+                                <td class="bg-light bg-opacity-10 fw-bold">Letter Grade</td>
+                                <td>
+                                    <span class="grade-badge {% if stats.grade == 'A' %}grade-badge-a{% elif stats.grade == 'B' %}grade-badge-b{% elif stats.grade == 'C' %}grade-badge-c{% elif stats.grade == 'D' %}grade-badge-d{% elif stats.grade == 'E' %}grade-badge-e{% else %}grade-badge-f{% endif %}">
+                                        Grade {{ stats.grade }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="bg-light bg-opacity-10 fw-bold">Registered Clubs</td>
+                                <td>
+                                    {% for club in stats.clubs.split(',') %}
+                                        {% if club.strip() %}
+                                            <span class="badge bg-primary bg-opacity-10 text-primary me-1">{{ club.strip() }}</span>
+                                        {% else %}
+                                            <span class="text-muted">None</span>
+                                        {% endif %}
+                                    {% endfor %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="bg-light bg-opacity-10 fw-bold">Class Standing</td>
+                                <td><strong>#{{ stats.class_rank }}</strong> out of {{ stats.total_students }} students</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="mt-4 p-4 rounded-4 bg-light bg-opacity-10 border border-secondary border-opacity-10">
+                <h5 class="fw-bold mb-2 text-warning"><i class="bi bi-chat-right-text me-2"></i>Official Academic Assessment Review</h5>
+                <p class="text-secondary mb-0" style="line-height: 1.6;">"{{ stats.remarks }}"</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- SECTION 3: MY COURSES -->
+    <!-- ============================================== -->
+    <div class="student-section d-none fade-in-content" id="courses-section">
+        <div class="card-custom shadow-sm">
+            <h4 class="font-weight-bold mb-3"><i class="bi bi-book-half text-danger"></i> Enrolled Academic Courses</h4>
+            <p class="text-secondary small mb-4">List of classroom courses currently enrolled for the term.</p>
+            
+            {% if stats.courses %}
+            <div class="table-responsive">
+                <table class="table table-custom align-middle">
+                    <thead>
+                        <tr>
+                            <th>Course Code</th>
+                            <th>Syllabus Course Name</th>
+                            <th>Credit Hours</th>
+                            <th>Date Enrolled</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in stats.courses %}
+                        <tr>
+                            <td class="font-monospace fw-bold text-danger">{{ c.course_code }}</td>
+                            <td><strong>{{ c.course_name }}</strong></td>
+                            <td>{{ c.credits }} Credits</td>
+                            <td class="font-monospace text-secondary">{{ c.enrollment_date }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center p-5 text-secondary">
+                <i class="bi bi-journal-x fs-1 d-block mb-3"></i>
+                No active course enrollments found in database.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- SECTION 4: MY ATTENDANCE -->
+    <!-- ============================================== -->
+    <div class="student-section d-none fade-in-content" id="attendance-section">
+        <div class="row mb-4">
+            <!-- Stats -->
+            <div class="col-md-3">
+                <div class="card-custom text-center py-4 mb-3 shadow-sm h-100 d-flex flex-column justify-content-center">
+                    <span class="small text-muted fw-bold d-block mb-1">Attendance rate</span>
+                    <strong class="display-5 text-success fw-bold d-block">{{ stats.attendance.percentage }}%</strong>
+                    <div class="progress mt-3 mx-auto" style="height: 6px; width: 80%; border-radius: 10px;">
+                        <div class="progress-bar {% if stats.attendance.percentage >= 85 %}bg-success{% elif stats.attendance.percentage >= 75 %}bg-warning{% else %}bg-danger{% endif %}" role="progressbar" style="width: {{ stats.attendance.percentage }}%;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card-custom text-center py-4 mb-3 shadow-sm h-100 d-flex flex-column justify-content-center">
+                    <span class="small text-muted fw-bold d-block mb-1">Present Count</span>
+                    <strong class="display-5 text-primary fw-bold">{{ stats.attendance.present }} Days</strong>
+                    <span class="text-muted small mt-2">Class Days Marked</span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card-custom text-center py-4 mb-3 shadow-sm h-100 d-flex flex-column justify-content-center">
+                    <span class="small text-muted fw-bold d-block mb-1">Late Count</span>
+                    <strong class="display-5 text-warning fw-bold">{{ stats.attendance.late }} Days</strong>
+                    <span class="text-muted small mt-2">Arrived Late</span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card-custom text-center py-4 mb-3 shadow-sm h-100 d-flex flex-column justify-content-center">
+                    <span class="small text-muted fw-bold d-block mb-1">Absences Count</span>
+                    <strong class="display-5 text-danger fw-bold">{{ stats.attendance.absent }} Days</strong>
+                    <span class="text-muted small mt-2">Defaulters Guard limit: < 75%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-lg-6 mb-4">
+                <div class="card-custom shadow-sm h-100">
+                    <h5 class="font-weight-bold mb-3"><i class="bi bi-graph-up text-success"></i> Individual Attendance Trend</h5>
+                    <p class="text-secondary small mb-4">Timeline mapping cumulative attendance percentage over past marked classes.</p>
+                    <div class="chart-container" style="height: 260px;">
+                        <canvas id="studentAttendanceTrendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 mb-4">
+                <div class="card-custom shadow-sm h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="font-weight-bold m-0"><i class="bi bi-card-list text-primary"></i> Attendance Log History</h5>
+                        <a href="{{ url_for('reports.download_attendance_pdf', student_id=stats.student_id) }}" target="_blank" class="btn btn-sm btn-outline-danger" style="border-radius: 8px;">
+                            <i class="bi bi-file-pdf-fill text-danger me-1"></i> Print Audit PDF
+                        </a>
+                    </div>
+                    <p class="text-secondary small mb-4">Historical checklist record matching marked school days.</p>
+                    
+                    <div class="table-responsive" style="max-height: 250px; overflow-y: auto;">
+                        <table class="table table-sm table-custom align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Status Value</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for log in stats.attendance.logs %}
+                                <tr>
+                                    <td class="font-monospace fw-bold">{{ log.date }}</td>
+                                    <td>
+                                        {% if log.status == 'Present' %}
+                                            <span class="badge bg-success bg-opacity-10 text-success p-2">Present</span>
+                                        {% elif log.status == 'Late' %}
+                                            <span class="badge bg-warning bg-opacity-10 text-warning p-2">Late</span>
+                                        {% else %}
+                                            <span class="badge bg-danger bg-opacity-10 text-danger p-2">Absent</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="2" class="text-center text-muted">No logs recorded.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- SECTION 5: MY RESULTS -->
+    <!-- ============================================== -->
+    <div class="student-section d-none fade-in-content" id="results-section">
+        <div class="row">
+            <div class="col-lg-5 mb-4">
+                <div class="card-custom h-100 shadow-sm">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="font-weight-bold m-0"><i class="bi bi-award-fill text-warning"></i> Subject Score Sheets</h5>
+                        <a href="{{ url_for('reports.download_report_card', student_id=stats.student_id) }}" target="_blank" class="btn btn-sm btn-outline-primary" style="border-radius: 8px;">
+                            <i class="bi bi-file-earmark-pdf-fill me-1"></i> Download PDF Card
+                        </a>
+                    </div>
+                    <p class="text-secondary small mb-4">Letter grades and performance scores derived from academic records.</p>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-custom align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Course Code</th>
+                                    <th>Performance Score</th>
+                                    <th>Estimated Grade</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for subject, score in stats.subject_scores.items() %}
+                                <tr>
+                                    <td class="font-monospace fw-bold">{{ subject }}</td>
+                                    <td class="fw-bold">{{ score }}%</td>
+                                    <td>
+                                        <span class="grade-badge {% if score >= 90 %}grade-badge-a{% elif score >= 80 %}grade-badge-b{% elif score >= 70 %}grade-badge-c{% elif score >= 50 %}grade-badge-d{% elif score >= 40 %}grade-badge-e{% else %}grade-badge-f{% endif %}">
+                                            {% if score >= 90 %}A{% elif score >= 80 %}B{% elif score >= 70 %}C{% elif score >= 50 %}D{% elif score >= 40 %}E{% else %}F{% endif %}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="mt-4 p-3 rounded bg-light bg-opacity-10 border border-secondary border-opacity-10">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="small text-secondary fw-bold">Overall Average Score:</span>
+                            <strong class="text-primary">{{ stats.marks }}%</strong>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="small text-secondary fw-bold">Evaluated GPA:</span>
+                            <strong class="text-success">{{ stats.gpa }} / 5.0</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grade progression line chart -->
+            <div class="col-lg-7 mb-4">
+                <div class="card-custom h-100 shadow-sm">
+                    <h5 class="font-weight-bold mb-3"><i class="bi bi-graph-up-arrow text-warning"></i> Letter Grade Progression</h5>
+                    <p class="text-secondary small mb-4">Historical progression tracking evaluated letter grades at academic milestones.</p>
+                    <div class="chart-container" style="height: 260px;">
+                        <canvas id="studentGradeProgressionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- SECTION 6: MY FEES -->
+    <!-- ============================================== -->
+    <!-- ============================================== -->
+    <!-- SECTION 6: MY FEES -->
+    <!-- ============================================== -->
+    <div class="student-section d-none fade-in-content" id="fees-section">
+        <!-- Dashboard Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+            <div>
+                <h4 class="font-weight-bold m-0"><i class="bi bi-currency-dollar text-success"></i> Student Fee Self-Service Portal</h4>
+                <p class="text-secondary small m-0 mt-1">Manage your tuition dues, make simulated payments, and view logs.</p>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-primary d-flex align-items-center gap-2" id="pay-now-btn" data-bs-toggle="modal" data-bs-target="#paymentModal" style="border-radius: 10px;" {% if stats.fees.amount_paid >= stats.fees.total_fee %}disabled{% endif %}>
+                    <i class="bi bi-credit-card-2-back-fill"></i> Pay Now
+                </button>
+                <a href="{{ url_for('reports.download_fee_receipt', identifier=stats.student_id) }}" target="_blank" class="btn btn-outline-success d-flex align-items-center gap-2" style="border-radius: 10px;">
+                    <i class="bi bi-file-pdf-fill"></i> Download Receipt Summary
+                </a>
+            </div>
+        </div>
+
+        <!-- 5 KPI Cards Row -->
+        <div class="row mb-4">
+            <!-- Total Fee Card -->
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+                <div class="card-custom p-3 stat-card h-100 shadow-sm mb-0">
+                    <div class="stat-icon bg-primary bg-opacity-10 text-primary" style="width: 40px; height: 40px;">
+                        <i class="bi bi-cash-stack" style="font-size: 1.2rem;"></i>
+                    </div>
+                    <div class="stat-info mt-2">
+                        <div class="stat-value font-weight-bold" id="kpi-total-fee">${{ "%.2f"|format(stats.fees.total_fee) }}</div>
+                        <div class="stat-label small">Total Fee</div>
+                    </div>
+                </div>
+            </div>
+            <!-- Amount Paid Card -->
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+                <div class="card-custom p-3 stat-card h-100 shadow-sm mb-0">
+                    <div class="stat-icon bg-success bg-opacity-10 text-success" style="width: 40px; height: 40px;">
+                        <i class="bi bi-check-circle" style="font-size: 1.2rem;"></i>
+                    </div>
+                    <div class="stat-info mt-2">
+                        <div class="stat-value font-weight-bold text-success" id="kpi-amount-paid">${{ "%.2f"|format(stats.fees.amount_paid) }}</div>
+                        <div class="stat-label small">Amount Paid</div>
+                    </div>
+                </div>
+            </div>
+            <!-- Remaining Balance Card -->
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+                <div class="card-custom p-3 stat-card h-100 shadow-sm mb-0">
+                    <div class="stat-icon bg-danger bg-opacity-10 text-danger" style="width: 40px; height: 40px;">
+                        <i class="bi bi-exclamation-circle" style="font-size: 1.2rem;"></i>
+                    </div>
+                    <div class="stat-info mt-2">
+                        <div class="stat-value font-weight-bold text-danger" id="kpi-remaining-balance">${{ "%.2f"|format(stats.fees.total_fee - stats.fees.amount_paid) }}</div>
+                        <div class="stat-label small">Pending Balance</div>
+                    </div>
+                </div>
+            </div>
+            <!-- Payment Status Card -->
+            <div class="col-xl-3 col-md-6 col-sm-6 mb-3">
+                <div class="card-custom p-3 stat-card h-100 shadow-sm mb-0">
+                    <div class="stat-icon bg-warning bg-opacity-10 text-warning" style="width: 40px; height: 40px;">
+                        <i class="bi bi-tag-fill" style="font-size: 1.2rem;"></i>
+                    </div>
+                    <div class="stat-info mt-2">
+                        <div class="stat-value font-weight-bold text-warning" id="kpi-paid-status">{{ stats.fees.paid_status }}</div>
+                        <div class="stat-label small">Payment Status</div>
+                    </div>
+                </div>
+            </div>
+            <!-- Due Date Card -->
+            <div class="col-xl-3 col-md-6 col-sm-12 mb-3">
+                <div class="card-custom p-3 stat-card h-100 shadow-sm mb-0">
+                    <div class="stat-icon bg-info bg-opacity-10 text-info" style="width: 40px; height: 40px;">
+                        <i class="bi bi-calendar-event" style="font-size: 1.2rem;"></i>
+                    </div>
+                    <div class="stat-info mt-2">
+                        <div class="stat-value font-weight-bold" id="kpi-due-date">{{ stats.fees.due_date }}</div>
+                        <div class="stat-label small">Payment Due Date</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Progress & Installments Timeline -->
+            <div class="col-lg-6 mb-4">
+                <div class="card-custom h-100 shadow-sm">
+                    <h5 class="font-weight-bold mb-3"><i class="bi bi-clock-history text-primary"></i> Installment Timeline & Progress</h5>
+                    <p class="text-secondary small mb-4">Dues are structured in 3 installments (40% / 30% / 30% of total fee).</p>
+                    
+                    <!-- Progress bar -->
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="small text-muted fw-bold">Overall Progress:</span>
+                            <span class="small fw-bold text-primary" id="progress-percent-label">
+                                {% if stats.fees.total_fee > 0 %}
+                                    {{ "%.1f"|format((stats.fees.amount_paid / stats.fees.total_fee) * 100) }}%
+                                {% else %}
+                                    100%
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="progress" style="height: 12px; border-radius: 8px;">
+                            <div class="progress-bar bg-success progress-bar-striped progress-bar-animated" id="fee-progress-bar" role="progressbar" 
+                                style="width: {% if stats.fees.total_fee > 0 %}{{ (stats.fees.amount_paid / stats.fees.total_fee) * 100 }}{% else %}100{% endif %}%;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Installments list -->
+                    <div class="installment-list mb-4">
+                        <!-- Installment 1 -->
+                        <div class="d-flex justify-content-between align-items-center p-3 mb-2 rounded border border-secondary border-opacity-10 bg-light bg-opacity-10">
+                            <div>
+                                <span class="fw-bold d-block text-primary small">Installment 1 (40%)</span>
+                                <span class="text-muted small">Amount: ${{ "%.2f"|format(stats.fees.total_fee * 0.40) }}</span>
+                            </div>
+                            <span class="badge" id="inst-badge-1">
+                                {% if stats.fees.amount_paid >= stats.fees.total_fee * 0.40 %}
+                                    <span class="text-success"><i class="bi bi-check-circle-fill me-1"></i> Paid</span>
+                                {% else %}
+                                    <span class="text-warning"><i class="bi bi-hourglass-split me-1"></i> Pending</span>
+                                {% endif %}
+                            </span>
+                        </div>
+                        <!-- Installment 2 -->
+                        <div class="d-flex justify-content-between align-items-center p-3 mb-2 rounded border border-secondary border-opacity-10 bg-light bg-opacity-10">
+                            <div>
+                                <span class="fw-bold d-block text-primary small">Installment 2 (30%)</span>
+                                <span class="text-muted small">Amount: ${{ "%.2f"|format(stats.fees.total_fee * 0.30) }}</span>
+                            </div>
+                            <span class="badge" id="inst-badge-2">
+                                {% if stats.fees.amount_paid >= stats.fees.total_fee * 0.70 %}
+                                    <span class="text-success"><i class="bi bi-check-circle-fill me-1"></i> Paid</span>
+                                {% else %}
+                                    <span class="text-warning"><i class="bi bi-hourglass-split me-1"></i> Pending</span>
+                                {% endif %}
+                            </span>
+                        </div>
+                        <!-- Installment 3 -->
+                        <div class="d-flex justify-content-between align-items-center p-3 rounded border border-secondary border-opacity-10 bg-light bg-opacity-10">
+                            <div>
+                                <span class="fw-bold d-block text-primary small">Installment 3 (30%)</span>
+                                <span class="text-muted small">Amount: ${{ "%.2f"|format(stats.fees.total_fee * 0.30) }}</span>
+                            </div>
+                            <span class="badge" id="inst-badge-3">
+                                {% if stats.fees.amount_paid >= stats.fees.total_fee %}
+                                    <span class="text-success"><i class="bi bi-check-circle-fill me-1"></i> Paid</span>
+                                {% else %}
+                                    <span class="text-warning"><i class="bi bi-hourglass-split me-1"></i> Pending</span>
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Column -->
+            <div class="col-lg-6 mb-4">
+                <div class="card-custom h-100 shadow-sm">
+                    <h5 class="font-weight-bold mb-3"><i class="bi bi-pie-chart text-success"></i> Payment Progress Analytics</h5>
+                    <p class="text-secondary small mb-4">Visual distribution of payment structure & installment milestones.</p>
+                    
+                    <div class="row align-items-center">
+                        <div class="col-sm-6 mb-3">
+                            <div class="chart-container" style="height: 180px; position: relative;">
+                                <canvas id="feeDoughnutChart"></canvas>
+                            </div>
+                            <div class="text-center mt-2 small text-secondary font-weight-bold">Paid vs Remaining</div>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <div class="chart-container" style="height: 180px; position: relative;">
+                                <canvas id="feeInstallmentBarChart"></canvas>
+                            </div>
+                            <div class="text-center mt-2 small text-secondary font-weight-bold">Installment Completion (%)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transactions history log table -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card-custom shadow-sm">
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                        <div>
+                            <h5 class="font-weight-bold m-0"><i class="bi bi-receipt-cutoff text-warning"></i> Transaction Payment History</h5>
+                            <p class="text-secondary small m-0 mt-1">Audit log of all payments made to your student fee ledger.</p>
+                        </div>
+                        <div class="d-flex gap-2 align-items-center flex-wrap">
+                            <input type="text" id="txn-search" placeholder="Search by Txn ID..." class="form-control form-control-sm form-control-custom text-primary py-1" style="width: 180px; font-size: 0.85rem;">
+                            <select id="txn-method-filter" class="form-select form-select-sm form-control-custom text-primary py-1" style="width: 180px; font-size: 0.85rem;">
+                                <option value="">All Payment Methods</option>
+                                <option value="UPI">UPI</option>
+                                <option value="Credit Card">Credit Card</option>
+                                <option value="Debit Card">Debit Card</option>
+                                <option value="Net Banking">Net Banking</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-custom align-middle" id="txn-history-table">
+                            <thead>
+                                <tr>
+                                    <th>Transaction ID</th>
+                                    <th>Date & Time</th>
+                                    <th>Amount Paid</th>
+                                    <th>Payment Method</th>
+                                    <th>Status</th>
+                                    <th>Receipt Document</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for txn in stats.fees.transactions %}
+                                <tr>
+                                    <td class="font-monospace fw-bold text-primary txn-id">{{ txn.transaction_id }}</td>
+                                    <td class="font-monospace text-secondary small">{{ txn.timestamp }}</td>
+                                    <td class="fw-bold">${{ "%.2f"|format(txn.amount) }}</td>
+                                    <td class="txn-method">{{ txn.payment_method }}</td>
+                                    <td>
+                                        <span class="badge bg-success bg-opacity-10 text-success p-2">Success</span>
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('reports.download_fee_receipt', identifier=txn.transaction_id) }}" target="_blank" class="btn btn-sm btn-outline-danger" style="border-radius: 6px; font-size: 0.8rem;">
+                                            <i class="bi bi-file-pdf"></i> Download PDF
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr id="no-txn-row">
+                                    <td colspan="6" class="text-center text-secondary py-4">
+                                        <i class="bi bi-wallet2 fs-3 d-block mb-2 text-muted"></i>
+                                        No transaction logs found in database.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for payment inside the block -->
+    <div class="modal fade" id="paymentModal" tabindex="-1" aria-labelledby="paymentModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content card-custom border border-secondary border-opacity-10">
+          <div class="modal-header border-bottom border-secondary border-opacity-10">
+            <h5 class="modal-title font-weight-bold" id="paymentModalLabel"><i class="bi bi-wallet2 text-success me-2"></i>Make Tuition Payment</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" id="payment-modal-close-btn"></button>
+          </div>
+          <div class="modal-body">
+            <!-- Checkmark Animation container (initially hidden) -->
+            <div id="payment-success-animation" class="d-none text-center py-4">
+                <div class="success-checkmark mb-3">
+                    <div class="check-icon" style="font-size: 4rem; color: var(--bs-success);">
+                        <i class="bi bi-check-circle-fill"></i>
+                    </div>
+                </div>
+                <h5 class="fw-bold text-success">Transaction Successful!</h5>
+                <p class="text-secondary small" id="success-animation-msg">Your payment has been logged.</p>
+                <div class="mt-3">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+            
+            <div id="payment-modal-body-content">
+                <div id="payment-error-alert" class="alert alert-danger d-none"></div>
+                <form id="payment-form">
+                  <div class="mb-3">
+                    <label class="form-label text-secondary small fw-bold">Outstanding Balance</label>
+                    <div class="fs-4 fw-bold text-danger" id="modal-outstanding-balance">
+                        ${{ "%.2f"|format(stats.fees.total_fee - stats.fees.amount_paid) }}
+                    </div>
+                  </div>
+                  <div class="mb-3">
+                    <label for="payment-amount" class="form-label text-secondary small fw-bold">Amount to Pay ($)</label>
+                    <input type="number" step="0.01" class="form-control form-control-custom text-primary" id="payment-amount" placeholder="Enter amount to pay" required>
+                    <div class="form-text text-muted small">Please enter a positive value no larger than the outstanding balance.</div>
+                  </div>
+                  <div class="mb-3">
+                    <label for="payment-method-select" class="form-label text-secondary small fw-bold">Payment Method</label>
+                    <select class="form-select form-control-custom text-primary" id="payment-method-select" required>
+                      <option value="" disabled selected>Select Payment Method</option>
+                      <option value="UPI">UPI</option>
+                      <option value="Credit Card">Credit Card</option>
+                      <option value="Debit Card">Debit Card</option>
+                      <option value="Net Banking">Net Banking</option>
+                    </select>
+                  </div>
+                  <div class="mt-4">
+                    <button type="submit" class="btn btn-success w-100 py-2 fw-bold" style="border-radius: 10px;">
+                      <i class="bi bi-shield-lock-fill me-2"></i>Confirm Simulated Payment
+                    </button>
+                  </div>
+                </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- SECTION 7: CLASS COMPARISON -->
+    <!-- ============================================== -->
+    <div class="student-section d-none fade-in-content" id="comparison-section">
+        <div class="row">
+            <!-- Performance vs Average Bar chart -->
+            <div class="col-lg-6 mb-4">
+                <div class="card-custom h-100 shadow-sm">
+                    <h5 class="font-weight-bold mb-3"><i class="bi bi-bar-chart-fill text-info"></i> Performance vs Class Average</h5>
+                    <p class="text-secondary small mb-4">Comparing your overall performance against average scores of all registered students.</p>
+                    <div class="chart-container" style="height: 260px;">
+                        <canvas id="performanceComparisonChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rank Progression line chart -->
+            <div class="col-lg-6 mb-4">
+                <div class="card-custom h-100 shadow-sm">
+                    <h5 class="font-weight-bold mb-3"><i class="bi bi-graph-up-arrow text-primary"></i> Academic Class Rank Progression</h5>
+                    <p class="text-secondary small mb-4">Progression tracking class rank indexes (lower values indicate higher academic standing).</p>
+                    <div class="chart-container" style="height: 260px;">
+                        <canvas id="studentRankProgressionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- SECTION 8: AI ASSISTANT -->
+    <!-- ============================================== -->
+    <div class="student-section d-none fade-in-content" id="ai-assistant-section">
+        <div class="row">
+            <div class="col-lg-8 mb-4 mx-auto">
+                <div class="card-custom shadow-sm p-0 overflow-hidden" style="border-radius: 20px;">
+                    <!-- Embedded Chat Panel -->
+                    <div class="chatbot-header d-flex justify-content-between align-items-center bg-transparent border-bottom border-secondary border-opacity-10 px-4 py-3" style="background-color: var(--sidebar-bg) !important;">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="stat-icon bg-primary bg-opacity-10 text-primary" style="width: 35px; height: 35px; border-radius: 8px; font-size: 1.1rem;">
+                                <i class="bi bi-robot"></i>
+                            </div>
+                            <div>
+                                <h6 class="m-0 fw-bold text-gradient-primary">Interactive Campus AI Assistant</h6>
+                                <small class="text-secondary" style="font-size: 0.72rem;">Ask about your courses, grades, or fee accounts</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="chatbot-messages px-4 py-4" id="embeddedChatMessages" style="height: 380px; overflow-y: auto; background: var(--bg-primary); display: flex; flex-direction: column; gap: 14px;">
+                        <div class="message bot-message">
+                            👋 Hello <strong>{{ stats.name }}</strong>! I am your Smart Campus AI assistant. How can I help you today?
+                        </div>
+                    </div>
+                    
+                    <!-- Dynamic Suggestions Grouped Container -->
+                    <div class="chatbot-suggestions-container px-4 py-2" id="embeddedChatSuggestionsContainer"></div>
+                    
+                    <form class="chatbot-input-area border-top border-secondary border-opacity-10 d-flex" id="embeddedChatForm" style="padding: 15px; background: var(--bg-secondary);">
+                        <input type="text" id="embeddedChatInput" placeholder="Ask assistant about your records (e.g. gpa)..." required autocomplete="off" class="form-control me-2 py-2 form-control-custom text-primary" style="font-size: 0.9rem; flex-grow: 1;">
+                        <button type="submit" class="btn btn-primary d-flex align-items-center justify-content-center px-3" style="border-radius: 10px;" title="Send">
+                            <i class="bi bi-send-fill me-1"></i> Send
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // ==============================================
+        // 1. SPA VIEW-PANEL SWITCHING LOGIC
+        // ==============================================
+        const navLinks = document.querySelectorAll(".student-nav-link");
+        const sections = document.querySelectorAll(".student-section");
+
+        navLinks.forEach(link => {
+            link.addEventListener("click", function (e) {
+                e.preventDefault();
+                const targetId = this.getAttribute("href").substring(1);
+
+                // Update sidebar active link styling
+                navLinks.forEach(item => item.parentElement.classList.remove("active"));
+                this.parentElement.classList.add("active");
+
+                // Toggle visibility
+                sections.forEach(section => {
+                    if (section.id === targetId + "-section") {
+                        section.classList.remove("d-none");
+                        section.style.opacity = 0;
+                        setTimeout(() => {
+                            section.style.transition = "opacity 0.25s ease-out";
+                            section.style.opacity = 1;
+                        }, 25);
+                    } else {
+                        section.classList.add("d-none");
+                    }
+                });
+
+                // Auto collapse active mobile drawer sidebar on link click
+                const sidebarEl = document.getElementById("sidebar");
+                if (sidebarEl && sidebarEl.classList.contains("active")) {
+                    sidebarEl.classList.remove("active");
+                }
+            });
+        });
+
+        // Parse routing hash if user navigates with a specific tab ID
+        const currentHash = window.location.hash;
+        if (currentHash) {
+            const matchedLink = document.querySelector(`.student-nav-link[href="${currentHash}"]`);
+            if (matchedLink) {
+                matchedLink.click();
+            }
+        }
+
+        // ==============================================
+        // 2. CHART.JS STUDENT VISUALIZATIONS
+        // ==============================================
+        // Colors evaluating helper
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const textMutedColor = isDark ? '#94a3b8' : '#64748b';
+        const gridColor = isDark ? 'rgba(51, 65, 85, 0.5)' : 'rgba(229, 231, 235, 0.5)';
+
+        // Chart 1: Preview Subject Bar Chart (Dashboard)
+        const subLabels = [{% for subject in stats.subject_scores.keys() %}'{{ subject }}',{% endfor %}];
+        const subScores = [{% for score in stats.subject_scores.values() %}{{ score }},{% endfor %}];
+        const ctxPreview = document.getElementById("subjectBarChartPreview").getContext("2d");
+        
+        let previewChartInstance = new Chart(ctxPreview, {
+            type: "bar",
+            data: {
+                labels: subLabels,
+                datasets: [{
+                    label: "My Score (%)",
+                    data: subScores,
+                    backgroundColor: "rgba(59, 130, 246, 0.75)",
+                    borderColor: "#3b82f6",
+                    borderWidth: 1.5,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: { color: textMutedColor },
+                        grid: { color: gridColor }
+                    },
+                    x: {
+                        ticks: { color: textMutedColor },
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+
+        // Chart 2: Cumulative Attendance Trend
+        const attDates = [{% for date in stats.attendance.trend_dates %}'{{ date }}',{% endfor %}];
+        const attPcts = [{% for pct in stats.attendance.trend_pcts %}{{ pct }},{% endfor %}];
+        const ctxAtt = document.getElementById("studentAttendanceTrendChart").getContext("2d");
+        
+        let attendanceTrendInstance = new Chart(ctxAtt, {
+            type: "line",
+            data: {
+                labels: attDates,
+                datasets: [{
+                    label: "My Cumulative Attendance (%)",
+                    data: attPcts,
+                    borderColor: "#10b981",
+                    backgroundColor: "rgba(16, 185, 129, 0.05)",
+                    borderWidth: 3,
+                    tension: 0.3,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        min: 0,
+                        max: 100,
+                        ticks: { color: textMutedColor },
+                        grid: { color: gridColor }
+                    },
+                    x: {
+                        ticks: { color: textMutedColor },
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+
+        // Chart 3: Grade Progression
+        const mappingGrades = { 'A': 5, 'B': 4, 'C': 3, 'D': 2, 'E': 1, 'F': 0 };
+        const reverseGrades = { 5: 'A', 4: 'B', 3: 'C', 2: 'D', 1: 'E', 0: 'F' };
+        const milestones = [{% for m in stats.progression.milestones %}'{{ m }}',{% endfor %}];
+        const progressGradesMapped = [{% for g in stats.progression.grades %}mappingGrades['{{ g }}'],{% endfor %}];
+        
+        const ctxGrade = document.getElementById("studentGradeProgressionChart").getContext("2d");
+        let gradeProgInstance = new Chart(ctxGrade, {
+            type: "line",
+            data: {
+                labels: milestones,
+                datasets: [{
+                    label: "Evaluation Grade",
+                    data: progressGradesMapped,
+                    borderColor: "#f59e0b",
+                    backgroundColor: "rgba(245, 158, 11, 0.05)",
+                    borderWidth: 3,
+                    pointRadius: 6,
+                    tension: 0.2,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        min: 0,
+                        max: 5,
+                        ticks: {
+                            stepSize: 1,
+                            color: textMutedColor,
+                            callback: function(val) {
+                                return reverseGrades[val] || '';
+                            }
+                        },
+                        grid: { color: gridColor }
+                    },
+                    x: {
+                        ticks: { color: textMutedColor },
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+
+        // Chart 4: Performance vs Average (Class comparison)
+        const ctxComp = document.getElementById("performanceComparisonChart").getContext("2d");
+        let performanceCompInstance = new Chart(ctxComp, {
+            type: "bar",
+            data: {
+                labels: ["My Score", "Class Average"],
+                datasets: [{
+                    data: [{{ stats.marks }}, {{ stats.class_average }}],
+                    backgroundColor: ["rgba(59, 130, 246, 0.85)", "rgba(148, 163, 184, 0.65)"],
+                    borderColor: ["#3b82f6", "#94a3b8"],
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    barThickness: 50
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: { color: textMutedColor },
+                        grid: { color: gridColor }
+                    },
+                    x: {
+                        ticks: { color: textMutedColor },
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+
+        // Chart 5: Class Rank Progression
+        const progressRanks = [{% for r in stats.progression.ranks %}{{ r }},{% endfor %}];
+        const ctxRank = document.getElementById("studentRankProgressionChart").getContext("2d");
+        
+        let rankProgInstance = new Chart(ctxRank, {
+            type: "line",
+            data: {
+                labels: milestones,
+                datasets: [{
+                    label: "Class Rank Standing",
+                    data: progressRanks,
+                    borderColor: "#8b5cf6",
+                    backgroundColor: "rgba(139, 92, 246, 0.05)",
+                    borderWidth: 3,
+                    pointRadius: 6,
+                    tension: 0.15,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        reverse: true, // Inverted Y-axis so rank 1 is shown at the top
+                        ticks: {
+                            precision: 0,
+                            stepSize: 1,
+                            color: textMutedColor
+                        },
+                        grid: { color: gridColor }
+                    },
+                    x: {
+                        ticks: { color: textMutedColor },
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+
+        // ==============================================
+        // FEES PORTAL INTERACTIVE LOGIC & CHARTS
+        // ==============================================
+        const totalFee = {{ stats.fees.total_fee | float }};
+        let amountPaid = {{ stats.fees.amount_paid | float }};
+        
+        // Setup initial chart values
+        const ctxDoughnut = document.getElementById("feeDoughnutChart").getContext("2d");
+        let feeDoughnutInstance = new Chart(ctxDoughnut, {
+            type: "doughnut",
+            data: {
+                labels: ["Paid", "Remaining"],
+                datasets: [{
+                    data: [amountPaid, Math.max(0, totalFee - amountPaid)],
+                    backgroundColor: ["rgba(16, 185, 129, 0.8)", "rgba(239, 68, 68, 0.8)"],
+                    borderColor: ["#10b981", "#ef4444"],
+                    borderWidth: 1.5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                cutout: '70%'
+            }
+        });
+
+        // Compute completion for installment bars
+        function getInstallmentCompletions(paid, total) {
+            if (total <= 0) return [100, 100, 100];
+            const i1_limit = total * 0.40;
+            const i2_limit = total * 0.30;
+            const i3_limit = total * 0.30;
+            
+            let i1 = Math.min(100, (paid / i1_limit) * 100);
+            let i2 = paid < i1_limit ? 0 : Math.min(100, ((paid - i1_limit) / i2_limit) * 100);
+            let i3 = paid < (i1_limit + i2_limit) ? 0 : Math.min(100, ((paid - i1_limit - i2_limit) / i3_limit) * 100);
+            return [i1, i2, i3];
+        }
+
+        const completions = getInstallmentCompletions(amountPaid, totalFee);
+        const ctxBarInst = document.getElementById("feeInstallmentBarChart").getContext("2d");
+        let feeBarInstInstance = new Chart(ctxBarInst, {
+            type: "bar",
+            data: {
+                labels: ["Inst 1", "Inst 2", "Inst 3"],
+                datasets: [{
+                    label: "Completion %",
+                    data: completions,
+                    backgroundColor: "rgba(139, 92, 246, 0.75)",
+                    borderColor: "#8b5cf6",
+                    borderWidth: 1.5,
+                    borderRadius: 4,
+                    barThickness: 25
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: { color: textMutedColor },
+                        grid: { color: gridColor }
+                    },
+                    x: {
+                        ticks: { color: textMutedColor },
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+
+        const paymentForm = document.getElementById("payment-form");
+        if (paymentForm) {
+            paymentForm.addEventListener("submit", function (e) {
+                e.preventDefault();
+                
+                const amountInput = document.getElementById("payment-amount");
+                const methodSelect = document.getElementById("payment-method-select");
+                const errorAlert = document.getElementById("payment-error-alert");
+                
+                const amountToPay = parseFloat(amountInput.value);
+                const paymentMethod = methodSelect.value;
+                const outstanding = totalFee - amountPaid;
+                
+                errorAlert.classList.add("d-none");
+                
+                if (isNaN(amountToPay) || amountToPay <= 0) {
+                    errorAlert.innerText = "Payment amount must be greater than zero.";
+                    errorAlert.classList.remove("d-none");
+                    return;
+                }
+                
+                if (amountToPay > parseFloat(outstanding.toFixed(2))) {
+                    errorAlert.innerText = `Payment amount cannot exceed the outstanding balance of $${outstanding.toFixed(2)}.`;
+                    errorAlert.classList.remove("d-none");
+                    return;
+                }
+                
+                if (!paymentMethod) {
+                    errorAlert.innerText = "Please select a payment method.";
+                    errorAlert.classList.remove("d-none");
+                    return;
+                }
+                
+                // Perform fetch POST request
+                fetch('/fees/pay', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ amount: amountToPay, payment_method: paymentMethod })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (!data.success) {
+                        errorAlert.innerText = data.message;
+                        errorAlert.classList.remove("d-none");
+                    } else {
+                        // Success! Update variables
+                        amountPaid += amountToPay;
+                        const newOutstanding = Math.max(0, totalFee - amountPaid);
+                        
+                        // Update UI KPI elements
+                        document.getElementById("kpi-amount-paid").innerText = `$${amountPaid.toFixed(2)}`;
+                        document.getElementById("kpi-remaining-balance").innerText = `$${newOutstanding.toFixed(2)}`;
+                        document.getElementById("kpi-paid-status").innerText = data.status;
+                        
+                        // Update progress bar
+                        const pct = totalFee > 0 ? (amountPaid / totalFee) * 100 : 100;
+                        document.getElementById("progress-percent-label").innerText = `${pct.toFixed(1)}%`;
+                        document.getElementById("fee-progress-bar").style.width = `${pct}%`;
+                        
+                        // Update modal outstanding label
+                        document.getElementById("modal-outstanding-balance").innerText = `$${newOutstanding.toFixed(2)}`;
+                        
+                        // Update timeline badges
+                        const i1_limit = totalFee * 0.40;
+                        const i2_limit = totalFee * 0.70;
+                        
+                        if (amountPaid >= i1_limit) {
+                            document.getElementById("inst-badge-1").innerHTML = '<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i> Paid</span>';
+                        }
+                        if (amountPaid >= i2_limit) {
+                            document.getElementById("inst-badge-2").innerHTML = '<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i> Paid</span>';
+                        }
+                        if (amountPaid >= totalFee) {
+                            document.getElementById("inst-badge-3").innerHTML = '<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i> Paid</span>';
+                            // Disable Pay Now button if fully paid
+                            const payNowBtn = document.getElementById("pay-now-btn");
+                            if (payNowBtn) payNowBtn.disabled = true;
+                        }
+                        
+                        // Update charts
+                        feeDoughnutInstance.data.datasets[0].data = [amountPaid, newOutstanding];
+                        feeDoughnutInstance.update();
+                        
+                        const newCompletions = getInstallmentCompletions(amountPaid, totalFee);
+                        feeBarInstInstance.data.datasets[0].data = newCompletions;
+                        feeBarInstInstance.update();
+                        
+                        // Append row to transactions table
+                        const tbody = document.querySelector("#txn-history-table tbody");
+                        const noTxnRow = document.getElementById("no-txn-row");
+                        if (noTxnRow) noTxnRow.remove();
+                        
+                        const dateStr = new Date().toISOString().slice(0, 19).replace('T', ' ');
+                        const newRow = document.createElement("tr");
+                        newRow.innerHTML = `
+                            <td class="font-monospace fw-bold text-primary txn-id">${data.transaction_id}</td>
+                            <td class="font-monospace text-secondary small">${dateStr}</td>
+                            <td class="fw-bold">$${amountToPay.toFixed(2)}</td>
+                            <td class="txn-method">${paymentMethod}</td>
+                            <td>
+                                <span class="badge bg-success bg-opacity-10 text-success p-2">Success</span>
+                            </td>
+                            <td>
+                                <a href="/reports/pdf/fee-receipt/${data.transaction_id}" target="_blank" class="btn btn-sm btn-outline-danger" style="border-radius: 6px; font-size: 0.8rem;">
+                                    <i class="bi bi-file-pdf"></i> Download PDF
+                                </a>
+                            </td>
+                        `;
+                        tbody.insertBefore(newRow, tbody.firstChild);
+                        
+                        // Trigger checkmark animation in modal
+                        document.getElementById("payment-modal-body-content").classList.add("d-none");
+                        document.getElementById("payment-success-animation").classList.remove("d-none");
+                        document.getElementById("success-animation-msg").innerText = `Logged Transaction ID: ${data.transaction_id} ($${amountToPay.toFixed(2)})`;
+                        
+                        // Reset form fields
+                        amountInput.value = "";
+                        methodSelect.selectedIndex = 0;
+                    }
+                })
+                .catch(err => {
+                    errorAlert.innerText = "An error occurred while communicating with the payment server. Please try again.";
+                    errorAlert.classList.remove("d-none");
+                });
+            });
+        }
+        
+        // Reset modal view when modal is closed
+        const paymentModalEl = document.getElementById('paymentModal');
+        if (paymentModalEl) {
+            paymentModalEl.addEventListener('hidden.bs.modal', function () {
+                document.getElementById("payment-modal-body-content").classList.remove("d-none");
+                document.getElementById("payment-success-animation").classList.add("d-none");
+                document.getElementById("payment-error-alert").classList.add("d-none");
+            });
+        }
+        
+        // Client-side search & filtering of transactions
+        const txnSearch = document.getElementById("txn-search");
+        const txnMethodFilter = document.getElementById("txn-method-filter");
+        
+        function filterTransactions() {
+            const query = txnSearch.value.toLowerCase().trim();
+            const method = txnMethodFilter.value;
+            const rows = document.querySelectorAll("#txn-history-table tbody tr");
+            
+            rows.forEach(row => {
+                if (row.id === "no-txn-row") return;
+                const txnIdEl = row.querySelector(".txn-id");
+                const methodEl = row.querySelector(".txn-method");
+                if (!txnIdEl || !methodEl) return;
+                
+                const txnId = txnIdEl.innerText.toLowerCase();
+                const mVal = methodEl.innerText;
+                
+                const matchesQuery = txnId.includes(query);
+                const matchesMethod = !method || mVal === method;
+                
+                if (matchesQuery && matchesMethod) {
+                    row.classList.remove("d-none");
+                } else {
+                    row.classList.add("d-none");
+                }
+            });
+        }
+        
+        if (txnSearch) txnSearch.addEventListener("input", filterTransactions);
+        if (txnMethodFilter) txnMethodFilter.addEventListener("change", filterTransactions);
+
+        // Handle Theme Changes to rebuild charts dynamically
+        window.addEventListener("themeChanged", function(e) {
+            const isDarkNew = e.detail.theme === "dark";
+            const textMutedNew = isDarkNew ? '#94a3b8' : '#64748b';
+            const gridNew = isDarkNew ? 'rgba(51, 65, 85, 0.5)' : 'rgba(229, 231, 235, 0.5)';
+
+            // Update previews
+            [previewChartInstance, attendanceTrendInstance, gradeProgInstance, performanceCompInstance, rankProgInstance, feeDoughnutInstance, feeBarInstInstance].forEach(chart => {
+                if (chart) {
+                    if (chart.options.scales && chart.options.scales.y) {
+                        chart.options.scales.y.ticks.color = textMutedNew;
+                        chart.options.scales.y.grid.color = gridNew;
+                    }
+                    if (chart.options.scales && chart.options.scales.x) {
+                        chart.options.scales.x.ticks.color = textMutedNew;
+                    }
+                    chart.update();
+                }
+            });
+        });
+
+        // ==============================================
+        // 3. EMBEDDED CHATBOT LOGIC
+        // ==============================================
+        const embeddedChatForm = document.getElementById("embeddedChatForm");
+        const embeddedChatInput = document.getElementById("embeddedChatInput");
+        const embeddedChatMessages = document.getElementById("embeddedChatMessages");
+        const embeddedSuggestionTags = document.querySelectorAll(".embedded-suggestion-tag");
+
+        function scrollEmbeddedMessages() {
+            if (embeddedChatMessages) {
+                embeddedChatMessages.scrollTop = embeddedChatMessages.scrollHeight;
+            }
+        }
+
+        function appendEmbeddedMessage(text, isUser = false) {
+            const msgDiv = document.createElement("div");
+            msgDiv.className = `message ${isUser ? 'user-message' : 'bot-message'}`;
+            
+            // Format message helpers (bold, code, links)
+            let formattedText = text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/`(.*?)`/g, '<code class="bg-dark bg-opacity-25 px-1 py-0.5 rounded font-monospace" style="font-size:0.85em; color: inherit;">$1</code>')
+                .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" class="text-primary fw-bold" style="text-decoration:none;">$1</a>');
+                
+            msgDiv.innerHTML = formattedText.replace(/\n/g, '<br>');
+            embeddedChatMessages.appendChild(msgDiv);
+            scrollEmbeddedMessages();
+        }
+
+        function showEmbeddedTyping() {
+            const typingDiv = document.createElement("div");
+            typingDiv.className = "typing-indicator message bot-message";
+            typingDiv.id = "embeddedChatTyping";
+            typingDiv.innerHTML = `
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+            `;
+            embeddedChatMessages.appendChild(typingDiv);
+            scrollEmbeddedMessages();
+        }
+
+        function removeEmbeddedTyping() {
+            const typingDiv = document.getElementById("embeddedChatTyping");
+            if (typingDiv) {
+                typingDiv.remove();
+            }
+        }
+
+        if (embeddedChatForm) {
+            embeddedChatForm.addEventListener("submit", function (e) {
+                e.preventDefault();
+                const msgText = embeddedChatInput.value.trim();
+                if (!msgText) return;
+
+                embeddedChatInput.value = "";
+                appendEmbeddedMessage(msgText, true);
+                showEmbeddedTyping();
+
+                // Post query to chatbot endpoint
+                fetch('/chatbot/query', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: msgText })
+                })
+                .then(res => {
+                    if (!res.ok) throw new Error("Chatbot failed");
+                    return res.json();
+                })
+                .then(data => {
+                    removeEmbeddedTyping();
+                    appendEmbeddedMessage(data.response || "No response received.");
+                })
+                .catch(error => {
+                    removeEmbeddedTyping();
+                    appendEmbeddedMessage("❌ Sorry, I had trouble connecting to the campus assistant service. Please check your network connection.");
+                });
+            });
+        }
+
+        // Render suggestions for the student embedded chatbot widget on load
+        const embeddedChatSuggestionsContainer = document.getElementById("embeddedChatSuggestionsContainer");
+        if (embeddedChatSuggestionsContainer) {
+            renderGroupedSuggestions(embeddedChatSuggestionsContainer, embeddedChatInput, embeddedChatForm);
+        }
+    });
+</script>
+{% endblock %}

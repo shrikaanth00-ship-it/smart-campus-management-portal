@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+
+{% block title %}Course Enrollment - Smart Campus{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Add Course Form -->
+        <div class="col-md-6 mb-4">
+            <div class="card-custom h-100">
+                <h4 class="font-weight-bold mb-3">
+                    <i class="bi bi-journal-plus text-danger"></i> Add New Course
+                </h4>
+                <p class="text-secondary mb-4">
+                    Create a new academic course. Credits are verified to be within academic boundaries (1 to 6 credits).
+                </p>
+                <form action="{{ url_for('enrollment.add_course') }}" method="POST" class="needs-validation" novalidate>
+                    <div class="mb-3">
+                        <label for="course_code" class="form-label font-weight-bold">Course Code</label>
+                        <input type="text" class="form-control form-control-custom" id="course_code" name="course_code" placeholder="e.g. CS102" required pattern="^[a-zA-Z0-9\-]+$">
+                        <div class="invalid-feedback">
+                            Course Code must be alphanumeric.
+                            </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="course_name" class="form-label font-weight-bold">Course Name</label>
+                        <input type="text" class="form-control form-control-custom" id="course_name" name="course_name" placeholder="e.g. Data Structures" required>
+                        <div class="invalid-feedback">
+                            Course name is required.
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="credits" class="form-label font-weight-bold">Credits</label>
+                        <input type="number" class="form-control form-control-custom" id="credits" name="credits" placeholder="e.g. 4" min="1" max="6" required>
+                        <div class="invalid-feedback">
+                            Credits must be between 1 and 6.
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary-custom d-flex align-items-center gap-2 mt-4">
+                        <i class="bi bi-plus-circle-fill"></i> Register Course
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Enroll Student Form -->
+        <div class="col-md-6 mb-4">
+            <div class="card-custom h-100">
+                <h4 class="font-weight-bold mb-3">
+                    <i class="bi bi-person-fill-add text-accent"></i> Enroll Student in Course
+                </h4>
+                <p class="text-secondary mb-4">
+                    Associate a student with a registered course. The portal validates that the student does not exceed <strong>5 courses</strong> or <strong>16 total credits</strong>.
+                </p>
+                
+                {% if students and courses %}
+                    <form action="{{ url_for('enrollment.enroll_student') }}" method="POST">
+                        <div class="mb-3">
+                            <label for="student_id" class="form-label font-weight-bold">Select Student</label>
+                            <select class="form-select form-control-custom" id="student_id" name="student_id" required>
+                                <option value="" disabled selected>-- Select a registered student --</option>
+                                {% for student in students %}
+                                    <option value="{{ student.student_id }}">{{ student.name }} ({{ student.student_id }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="course_code" class="form-label font-weight-bold">Select Course</label>
+                            <select class="form-select form-control-custom" id="course_code" name="course_code" required>
+                                <option value="" disabled selected>-- Select a course --</option>
+                                {% for course in courses %}
+                                    <option value="{{ course.course_code }}">{{ course.course_code }} - {{ course.course_name }} ({{ course.credits }} Credits)</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary-custom d-flex align-items-center gap-2 mt-4">
+                            <i class="bi bi-check-all"></i> Complete Enrollment
+                        </button>
+                    </form>
+                {% else %}
+                    <div class="text-center p-4 border border-dashed rounded text-secondary">
+                        <i class="bi bi-exclamation-circle-fill fs-2 mb-2 d-block"></i>
+                        Please register both <a href="{{ url_for('registration.register_student') }}">students</a> and <a href="#course_code">courses</a> first to enable enrollments.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Courses & Enrollments Grid -->
+    <div class="row">
+        <!-- Courses List -->
+        <div class="col-lg-5 mb-4">
+            <div class="card-custom">
+                <h5 class="font-weight-bold mb-3"><i class="bi bi-journals text-danger"></i> Registered Courses</h5>
+                <div class="table-responsive">
+                    <table class="table table-custom w-100">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Course Title</th>
+                                <th>Credits</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for course in courses %}
+                            <tr>
+                                <td><strong>{{ course.course_code }}</strong></td>
+                                <td>{{ course.course_name }}</td>
+                                <td>{{ course.credits }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" class="text-center text-secondary">No courses created yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Enrollments List -->
+        <div class="col-lg-7 mb-4">
+            <div class="card-custom">
+                <h5 class="font-weight-bold mb-3"><i class="bi bi-list-check text-accent"></i> Active Enrollments</h5>
+                <div class="table-responsive">
+                    <table class="table table-custom w-100">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Course</th>
+                                <th>Credits</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for enrollment in enrollments %}
+                            <tr>
+                                <td>
+                                    <strong>{{ enrollment.student_name }}</strong><br>
+                                    <small class="text-secondary">{{ enrollment.student_id }}</small>
+                                </td>
+                                <td>
+                                    <strong>{{ enrollment.course_code }}</strong><br>
+                                    <small class="text-secondary">{{ enrollment.course_name }}</small>
+                                </td>
+                                <td>{{ enrollment.credits }}</td>
+                                <td>
+                                    <form action="{{ url_for('enrollment.drop_enrollment', enrollment_id=enrollment.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to drop this course enrollment?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Drop Course">
+                                            <i class="bi bi-trash3-fill"></i> Drop
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center text-secondary">No active course enrollments yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

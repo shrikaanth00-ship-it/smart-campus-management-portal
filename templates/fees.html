@@ -1,0 +1,423 @@
+{% extends 'base.html' %}
+
+{% block title %}Fee Calculation - Smart Campus{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h2 class="m-0 font-weight-bold">Campus Billing & Fee Calculator</h2>
+            <p class="text-secondary small m-0 mt-1">Generate invoices, trace ledger balances, audit transactions, and view collections analytics.</p>
+        </div>
+        <div>
+            <a href="{{ url_for('reports.download_payment_summary') }}" target="_blank" class="btn btn-outline-danger d-flex align-items-center gap-2 fw-bold" style="border-radius: 10px;">
+                <i class="bi bi-file-earmark-pdf-fill"></i> Download Financial Audit PDF
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Fees Calculator Form -->
+        <div class="col-lg-4 mb-4">
+            <div class="card-custom h-100 shadow-sm">
+                <h4 class="font-weight-bold mb-3">
+                    <i class="bi bi-wallet2 text-success"></i> Invoice Generator
+                </h4>
+                <p class="text-secondary small mb-4">
+                    Create or update a student invoice. The total fee sum updates reactively on the client side as you edit values.
+                </p>
+
+                {% if students %}
+                    <form action="{{ url_for('fees.save_fees') }}" method="POST" class="needs-validation" novalidate>
+                        <div class="mb-3">
+                            <label for="student_id" class="form-label font-weight-bold small">Select Student</label>
+                            <select class="form-select form-control-custom" id="student_id" name="student_id" required>
+                                <option value="" disabled selected>-- Select Student --</option>
+                                {% for student in students %}
+                                    <option value="{{ student.student_id }}">{{ student.name }} ({{ student.student_id }})</option>
+                                {% endfor %}
+                            </select>
+                            <div class="invalid-feedback">Please select a student.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="tuition_fee" class="form-label font-weight-bold small">Tuition Fee ($)</label>
+                            <input type="number" step="0.01" class="form-control form-control-custom" id="tuition_fee" name="tuition_fee" value="2000.00" min="0" required>
+                            <div class="invalid-feedback">Please enter tuition fee amount.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="hostel_fee" class="form-label font-weight-bold small">Hostel Fee ($)</label>
+                            <input type="number" step="0.01" class="form-control form-control-custom" id="hostel_fee" name="hostel_fee" value="0.00" min="0" required>
+                            <div class="invalid-feedback">Please enter hostel fee amount.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="transport_fee" class="form-label font-weight-bold small">Transportation Fee ($)</label>
+                            <input type="number" step="0.01" class="form-control form-control-custom" id="transport_fee" name="transport_fee" value="0.00" min="0" required>
+                            <div class="invalid-feedback">Please enter transportation fee.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="total_fee" class="form-label font-weight-bold text-accent small">Total Calculated Fee ($)</label>
+                            <input type="text" class="form-control form-control-custom bg-light fw-bold text-accent" id="total_fee" name="total_fee" value="2000.00" readonly>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label font-weight-bold small">Administrative Override Status</label>
+                            <div class="d-flex gap-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="paid_status" id="status_unpaid" value="Unpaid" checked>
+                                    <label class="form-check-label text-danger font-weight-bold small" for="status_unpaid">Unpaid (Reset Dues)</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="paid_status" id="status_paid" value="Paid">
+                                    <label class="form-check-label text-success font-weight-bold small" for="status_paid">Paid (Mark Fully Paid)</label>
+                                </div>
+                            </div>
+                            <div class="form-text text-muted small mt-1">Note: Manual settings override outstanding balances completely. Keep "Unpaid" or "Paid" unchecked to preserve student-initiated payment histories.</div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 py-2 d-flex align-items-center justify-content-center gap-2 fw-bold" style="border-radius: 10px;">
+                            <i class="bi bi-file-earmark-diff"></i> Save Invoice Details
+                        </button>
+                    </form>
+                {% else %}
+                    <div class="text-center p-4 border border-dashed rounded text-secondary">
+                        <i class="bi bi-exclamation-circle-fill fs-2 mb-2 d-block"></i>
+                        Please register <a href="{{ url_for('registration.register_student') }}">students</a> first to perform fee calculations.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Billing Ledger, Transactions, and Analytics Tab panel -->
+        <div class="col-lg-8 mb-4">
+            <div class="card-custom h-100 shadow-sm p-4">
+                <!-- Navigation Tabs -->
+                <ul class="nav nav-tabs mb-4 border-secondary border-opacity-10" id="adminFeeTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active fw-bold px-3 py-2 border-0 bg-transparent text-secondary" id="ledger-tab" data-bs-toggle="tab" data-bs-target="#ledger-content" type="button" role="tab" aria-controls="ledger-content" aria-selected="true">
+                            <i class="bi bi-card-checklist me-1"></i> Accounts Ledger
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link fw-bold px-3 py-2 border-0 bg-transparent text-secondary" id="transactions-tab" data-bs-toggle="tab" data-bs-target="#transactions-content" type="button" role="tab" aria-controls="transactions-content" aria-selected="false">
+                            <i class="bi bi-receipt-cutoff me-1"></i> Recent Transactions
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link fw-bold px-3 py-2 border-0 bg-transparent text-secondary" id="analytics-tab" data-bs-toggle="tab" data-bs-target="#analytics-content" type="button" role="tab" aria-controls="analytics-content" aria-selected="false">
+                            <i class="bi bi-pie-chart me-1"></i> Collections Analytics
+                        </button>
+                    </li>
+                </ul>
+
+                <!-- Tab Contents -->
+                <div class="tab-content" id="adminFeeTabsContent">
+                    <!-- Tab 1: Ledger -->
+                    <div class="tab-pane fade show active" id="ledger-content" role="tabpanel" aria-labelledby="ledger-tab">
+                        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                            <h5 class="fw-bold m-0 text-primary">Student Ledger Sheets</h5>
+                            <div class="d-flex gap-2 align-items-center">
+                                <input type="text" id="ledger-search" placeholder="Search ID or Name..." class="form-control form-control-sm form-control-custom py-1" style="width: 170px; font-size: 0.85rem;">
+                                <select id="ledger-status-filter" class="form-select form-select-sm form-control-custom py-1" style="width: 150px; font-size: 0.85rem;">
+                                    <option value="">All Statuses</option>
+                                    <option value="Fully Paid">Fully Paid</option>
+                                    <option value="Partially Paid">Partially Paid</option>
+                                    <option value="Unpaid">Unpaid</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                            <table class="table table-custom align-middle" id="ledger-table">
+                                <thead>
+                                    <tr>
+                                        <th>Student Details</th>
+                                        <th>Billed Dues</th>
+                                        <th>Amount Paid</th>
+                                        <th>Balance</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for record in billing_records %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ record.name }}</strong><br>
+                                            <span class="font-monospace text-secondary small">{{ record.student_id }}</span>
+                                        </td>
+                                        <td>${{ "%.2f"|format(record.total_fee) }}</td>
+                                        <td class="text-success">${{ "%.2f"|format(record.amount_paid) }}</td>
+                                        <td class="text-danger fw-bold">${{ "%.2f"|format(record.total_fee - record.amount_paid) }}</td>
+                                        <td>
+                                            <span class="badge ledger-status {% if record.paid_status in ['Paid', 'Fully Paid'] %}bg-success{% elif record.paid_status == 'Partially Paid' %}bg-warning{% else %}bg-danger{% endif %} bg-opacity-10 {% if record.paid_status in ['Paid', 'Fully Paid'] %}text-success{% elif record.paid_status == 'Partially Paid' %}text-warning{% else %}text-danger{% endif %} p-2 rounded">
+                                                {{ record.paid_status }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    {% else %}
+                                    <tr id="no-ledger-row">
+                                        <td colspan="5" class="text-center text-secondary py-4">No billing records found. Register students to initialize invoices.</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Tab 2: Transactions -->
+                    <div class="tab-pane fade" id="transactions-content" role="tabpanel" aria-labelledby="transactions-tab">
+                        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                            <h5 class="fw-bold m-0 text-primary">Global Transaction logs</h5>
+                            <div class="d-flex gap-2 align-items-center">
+                                <input type="text" id="admin-txn-search" placeholder="Search ID or Name..." class="form-control form-control-sm form-control-custom py-1" style="width: 170px; font-size: 0.85rem;">
+                                <select id="admin-txn-method-filter" class="form-select form-select-sm form-control-custom py-1" style="width: 150px; font-size: 0.85rem;">
+                                    <option value="">All Methods</option>
+                                    <option value="UPI">UPI</option>
+                                    <option value="Credit Card">Credit Card</option>
+                                    <option value="Debit Card">Debit Card</option>
+                                    <option value="Net Banking">Net Banking</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                            <table class="table table-custom align-middle" id="admin-txn-table">
+                                <thead>
+                                    <tr>
+                                        <th>Transaction ID</th>
+                                        <th>Student</th>
+                                        <th>Amount</th>
+                                        <th>Method</th>
+                                        <th>Timestamp</th>
+                                        <th>Receipt</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for txn in payments_list %}
+                                    <tr>
+                                        <td class="font-monospace fw-bold text-primary">{{ txn.transaction_id }}</td>
+                                        <td>
+                                            <strong>{{ txn.student_name }}</strong><br>
+                                            <span class="font-monospace text-secondary small">{{ txn.student_id }}</span>
+                                        </td>
+                                        <td class="fw-bold">${{ "%.2f"|format(txn.amount) }}</td>
+                                        <td class="admin-txn-method">{{ txn.payment_method }}</td>
+                                        <td class="font-monospace text-secondary small">{{ txn.timestamp }}</td>
+                                        <td>
+                                            <a href="{{ url_for('reports.download_fee_receipt', identifier=txn.transaction_id) }}" target="_blank" class="btn btn-sm btn-outline-danger py-1" style="border-radius: 6px; font-size: 0.8rem;">
+                                                <i class="bi bi-file-pdf"></i> Receipt
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% else %}
+                                    <tr id="no-txn-row">
+                                        <td colspan="6" class="text-center text-secondary py-4">No recent payments logged in the transactions database.</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Tab 3: Analytics -->
+                    <div class="tab-pane fade" id="analytics-content" role="tabpanel" aria-labelledby="analytics-tab">
+                        <h5 class="fw-bold mb-3 text-primary">Fee Collections Analytics</h5>
+                        
+                        <!-- Mini Cards Summary -->
+                        <div class="row mb-4">
+                            <div class="col-md-6 mb-2">
+                                <div class="border rounded p-3 bg-light bg-opacity-10">
+                                    <small class="text-secondary d-block">Cumulative Total Collected</small>
+                                    <strong class="fs-4 text-success">${{ "%.2f"|format(stats.total_collected) }}</strong>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <div class="border rounded p-3 bg-light bg-opacity-10">
+                                    <small class="text-secondary d-block">Outstanding Balance Receivable</small>
+                                    <strong class="fs-4 text-danger">${{ "%.2f"|format(stats.total_outstanding) }}</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Graphical Canvas Containers -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <div class="chart-container" style="height: 220px; position: relative;">
+                                    <canvas id="adminCollectionsDoughnut"></canvas>
+                                </div>
+                                <div class="text-center mt-2 small text-secondary font-weight-bold">Collection Ratio (Collected vs Outstanding)</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="chart-container" style="height: 220px; position: relative;">
+                                    <canvas id="adminStatusBarChart"></canvas>
+                                </div>
+                                <div class="text-center mt-2 small text-secondary font-weight-bold">Payment Statuses Breakdown (Student count)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Colors & Theme logic
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const textMutedColor = isDark ? '#94a3b8' : '#64748b';
+        const gridColor = isDark ? 'rgba(51, 65, 85, 0.5)' : 'rgba(229, 231, 235, 0.5)';
+
+        // Total Collections Doughnut
+        const ctxDoughnut = document.getElementById("adminCollectionsDoughnut").getContext("2d");
+        const collectionsChart = new Chart(ctxDoughnut, {
+            type: "doughnut",
+            data: {
+                labels: ["Collected Dues", "Outstanding Dues"],
+                datasets: [{
+                    data: [{{ stats.total_collected | float }}, {{ stats.total_outstanding | float }}],
+                    backgroundColor: ["rgba(16, 185, 129, 0.8)", "rgba(239, 68, 68, 0.8)"],
+                    borderColor: ["#10b981", "#ef4444"],
+                    borderWidth: 1.5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                cutout: '70%'
+            }
+        });
+
+        // Status Breakdown Bar Chart
+        const ctxBar = document.getElementById("adminStatusBarChart").getContext("2d");
+        const statusBarChart = new Chart(ctxBar, {
+            type: "bar",
+            data: {
+                labels: ["Fully Paid", "Partially Paid", "Unpaid"],
+                datasets: [{
+                    data: [{{ stats.paid_count | int }}, {{ stats.partially_paid_count | int }}, {{ stats.unpaid_count | int }}],
+                    backgroundColor: ["rgba(16, 185, 129, 0.75)", "rgba(245, 158, 11, 0.75)", "rgba(239, 68, 68, 0.75)"],
+                    borderColor: ["#10b981", "#f59e0b", "#ef4444"],
+                    borderWidth: 1.5,
+                    borderRadius: 4,
+                    barThickness: 35
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { color: textMutedColor, precision: 0 },
+                        grid: { color: gridColor }
+                    },
+                    x: {
+                        ticks: { color: textMutedColor },
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+
+        // Search & filter handling (Ledger)
+        const ledgerSearch = document.getElementById("ledger-search");
+        const ledgerStatus = document.getElementById("ledger-status-filter");
+        function filterLedger() {
+            const q = ledgerSearch.value.toLowerCase().trim();
+            const st = ledgerStatus.value.toLowerCase();
+            const rows = document.querySelectorAll("#ledger-table tbody tr");
+            rows.forEach(row => {
+                if (row.id === "no-ledger-row") return;
+                const text = row.innerText.toLowerCase();
+                const statusEl = row.querySelector(".ledger-status");
+                if (!statusEl) return;
+                const status = statusEl.innerText.toLowerCase();
+                const matchesQ = text.includes(q);
+                const matchesSt = !st || status.includes(st) || (st === "fully paid" && status === "paid");
+                if (matchesQ && matchesSt) {
+                    row.classList.remove("d-none");
+                } else {
+                    row.classList.add("d-none");
+                }
+            });
+        }
+        if (ledgerSearch) ledgerSearch.addEventListener("input", filterLedger);
+        if (ledgerStatus) ledgerStatus.addEventListener("change", filterLedger);
+
+        // Search & filter handling (Transactions)
+        const adminTxnSearch = document.getElementById("admin-txn-search");
+        const adminTxnMethod = document.getElementById("admin-txn-method-filter");
+        function filterAdminTxns() {
+            const q = adminTxnSearch.value.toLowerCase().trim();
+            const method = adminTxnMethod.value.toLowerCase();
+            const rows = document.querySelectorAll("#admin-txn-table tbody tr");
+            rows.forEach(row => {
+                if (row.id === "no-txn-row") return;
+                const text = row.innerText.toLowerCase();
+                const methodEl = row.querySelector(".admin-txn-method");
+                if (!methodEl) return;
+                const m = methodEl.innerText.toLowerCase();
+                const matchesQ = text.includes(q);
+                const matchesM = !method || m.includes(method);
+                if (matchesQ && matchesM) {
+                    row.classList.remove("d-none");
+                } else {
+                    row.classList.add("d-none");
+                }
+            });
+        }
+        if (adminTxnSearch) adminTxnSearch.addEventListener("input", filterAdminTxns);
+        if (adminTxnMethod) adminTxnMethod.addEventListener("change", filterAdminTxns);
+
+        // Theme changer
+        window.addEventListener("themeChanged", function(e) {
+            const isDarkNew = e.detail.theme === "dark";
+            const textMutedNew = isDarkNew ? '#94a3b8' : '#64748b';
+            const gridNew = isDarkNew ? 'rgba(51, 65, 85, 0.5)' : 'rgba(229, 231, 235, 0.5)';
+
+            [collectionsChart, statusBarChart].forEach(chart => {
+                if (chart) {
+                    if (chart.options.scales && chart.options.scales.y) {
+                        chart.options.scales.y.ticks.color = textMutedNew;
+                        chart.options.scales.y.grid.color = gridNew;
+                    }
+                    if (chart.options.scales && chart.options.scales.x) {
+                        chart.options.scales.x.ticks.color = textMutedNew;
+                    }
+                    chart.update();
+                }
+            });
+        });
+        
+        // Client side Invoice calculator total sum update reactively
+        const tuitionInput = document.getElementById("tuition_fee");
+        const hostelInput = document.getElementById("hostel_fee");
+        const transportInput = document.getElementById("transport_fee");
+        const totalInput = document.getElementById("total_fee");
+        
+        function recalculateInvoiceTotal() {
+            const t = parseFloat(tuitionInput.value) || 0;
+            const h = parseFloat(hostelInput.value) || 0;
+            const tr = parseFloat(transportInput.value) || 0;
+            totalInput.value = (t + h + tr).toFixed(2);
+        }
+        if (tuitionInput && hostelInput && transportInput) {
+            [tuitionInput, hostelInput, transportInput].forEach(inp => {
+                inp.addEventListener("input", recalculateInvoiceTotal);
+            });
+        }
+    });
+</script>
+{% endblock %}

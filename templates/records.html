@@ -1,0 +1,234 @@
+{% extends 'base.html' %}
+
+{% block title %}Records Directory & Set Analysis - Smart Campus{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4 font-weight-bold">Student Record Management</h2>
+
+    <div class="row">
+        <!-- Records Directory -->
+        <div class="col-lg-12 mb-4">
+            <div class="card-custom">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="font-weight-bold m-0">
+                        <i class="bi bi-people-fill text-primary"></i> Students Directory
+                    </h4>
+                    <a href="{{ url_for('registration.register_student') }}" class="btn btn-sm btn-primary-custom">
+                        <i class="bi bi-plus-lg"></i> Register Student
+                    </a>
+                </div>
+                <p class="text-secondary mb-4">
+                    List of all currently registered campus students. Modify profiles, view marks, or remove records from SQLite storage.
+                </p>
+
+                {% if students %}
+                    <div class="table-responsive">
+                        <table class="table table-custom w-100">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Student Details</th>
+                                    <th>Date of Birth</th>
+                                    <th>Academic Results</th>
+                                    <th>Registered Clubs</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for student in students %}
+                                <tr>
+                                    <td><strong>{{ student.student_id }}</strong></td>
+                                    <td>
+                                        <strong>{{ student.name }}</strong><br>
+                                        <small class="text-secondary">{{ student.email }}</small>
+                                    </td>
+                                    <td>{{ student.dob }}</td>
+                                    <td>
+                                        Marks: <strong>{{ student.marks }}/100</strong><br>
+                                        Grade: <span class="grade-badge {% if student.grade == 'A' %}grade-badge-a{% elif student.grade == 'B' %}grade-badge-b{% elif student.grade == 'C' %}grade-badge-c{% elif student.grade == 'D' %}grade-badge-d{% elif student.grade == 'E' %}grade-badge-e{% else %}grade-badge-f{% endif %}">Grade {{ student.grade }}</span>
+                                    </td>
+                                    <td>
+                                        {% if student.clubs %}
+                                            {% for club in student.clubs.split(',') %}
+                                                <span class="badge bg-secondary mb-1">{{ club }}</span>
+                                            {% endfor %}
+                                        {% else %}
+                                            <span class="text-muted small">None</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="d-flex gap-2">
+                                            <!-- Edit Trigger Modal -->
+                                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editModal{{ student.student_id }}">
+                                                <i class="bi bi-pencil-fill"></i> Edit
+                                            </button>
+                                            
+                                            <!-- Delete Form -->
+                                            <form action="{{ url_for('records.delete_student', student_id=student.student_id) }}" method="POST" onsubmit="return confirm('Are you sure you want to permanently delete this student record? This cascades to all enrollments, fees, and marks.');">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                    <i class="bi bi-trash-fill"></i> Delete
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                <!-- Edit Modal for this student -->
+                                <div class="modal fade" id="editModal{{ student.student_id }}" tabindex="-1" aria-labelledby="editModalLabel{{ student.student_id }}" aria-hidden="true">
+                                    <div class="modal-dialog modal-dialog-centered">
+                                        <div class="modal-content glass-panel" style="background-color: var(--bg-secondary); border-color: var(--border-color);">
+                                            <div class="modal-header border-bottom border-secondary">
+                                                <h5 class="modal-title font-weight-bold" id="editModalLabel{{ student.student_id }}">
+                                                    Edit Student: {{ student.student_id }}
+                                                </h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" style="filter: var(--theme-close-filter);"></button>
+                                            </div>
+                                            <form action="{{ url_for('records.edit_student', student_id=student.student_id) }}" method="POST">
+                                                <div class="modal-body">
+                                                    <div class="mb-3">
+                                                        <label class="form-label font-weight-bold">Full Name</label>
+                                                        <input type="text" class="form-control form-control-custom" name="name" value="{{ student.name }}" required>
+                                                    </div>
+                                                    <div class="mb-3">
+                                                        <label class="form-label font-weight-bold">Email Address</label>
+                                                        <input type="email" class="form-control form-control-custom" name="email" value="{{ student.email }}" required>
+                                                    </div>
+                                                    <div class="mb-3">
+                                                        <label class="form-label font-weight-bold">Date of Birth</label>
+                                                        <input type="date" class="form-control form-control-custom" name="dob" value="{{ student.dob }}" required>
+                                                    </div>
+                                                    <div class="mb-3">
+                                                        <label class="form-label font-weight-bold">Academic Marks</label>
+                                                        <input type="number" class="form-control form-control-custom" name="marks" value="{{ student.marks }}" min="0" max="100" required>
+                                                    </div>
+                                                    <div class="mb-3">
+                                                        <label class="form-label font-weight-bold d-block">Clubs Membership</label>
+                                                        {% set c_list = student.clubs.split(',') if student.clubs else [] %}
+                                                        <div class="form-check form-check-inline">
+                                                            <input class="form-check-input" type="checkbox" name="clubs" value="Sports" id="edit_sports{{ student.student_id }}" {% if 'Sports' in c_list %}checked{% endif %}>
+                                                            <label class="form-check-label" for="edit_sports{{ student.student_id }}">Sports</label>
+                                                        </div>
+                                                        <div class="form-check form-check-inline">
+                                                            <input class="form-check-input" type="checkbox" name="clubs" value="Coding" id="edit_coding{{ student.student_id }}" {% if 'Coding' in c_list %}checked{% endif %}>
+                                                            <label class="form-check-label" for="edit_coding{{ student.student_id }}">Coding</label>
+                                                        </div>
+                                                        <div class="form-check form-check-inline">
+                                                            <input class="form-check-input" type="checkbox" name="clubs" value="Drama" id="edit_drama{{ student.student_id }}" {% if 'Drama' in c_list %}checked{% endif %}>
+                                                            <label class="form-check-label" for="edit_drama{{ student.student_id }}">Drama</label>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer border-top border-secondary">
+                                                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                    <button type="submit" class="btn btn-primary-custom">Save Changes</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center p-5 text-secondary">
+                        <i class="bi bi-people fs-1 d-block mb-3"></i>
+                        No students on record.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Set Operations Analyzer -->
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card-custom">
+                <h4 class="font-weight-bold mb-3">
+                    <i class="bi bi-union text-info"></i> Extracurricular Event Participation Set Analyzer
+                </h4>
+                <p class="text-secondary mb-4">
+                    Evaluate relations between student membership lists using Mathematical Set Theory. 
+                    Calculates intersection, union, difference, or symmetric difference.
+                </p>
+
+                <!-- Stats summary badges -->
+                <div class="d-flex gap-3 flex-wrap mb-4">
+                    <span class="badge bg-success p-2 fs-6">Sports Club (S): {{ sports_count }} Students</span>
+                    <span class="badge bg-danger p-2 fs-6">Coding Club (C): {{ coding_count }} Students</span>
+                    <span class="badge bg-primary p-2 fs-6">Drama Club (D): {{ drama_count }} Students</span>
+                </div>
+
+                <form action="{{ url_for('records.manage_records') }}" method="GET" class="row g-3 align-items-end mb-4">
+                    <div class="col-md-3">
+                        <label for="set_a" class="form-label font-weight-bold">Set A</label>
+                        <select class="form-select form-control-custom" id="set_a" name="set_a" required>
+                            <option value="sports" {% if active_a == 'sports' %}selected{% endif %}>Sports Club (S)</option>
+                            <option value="coding" {% if active_a == 'coding' %}selected{% endif %}>Coding Club (C)</option>
+                            <option value="drama" {% if active_a == 'drama' %}selected{% endif %}>Drama Club (D)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="op" class="form-label font-weight-bold">Set Operation</label>
+                        <select class="form-select form-control-custom" id="op" name="op" required>
+                            <option value="union" {% if active_op == 'union' %}selected{% endif %}>Union (∪)</option>
+                            <option value="intersection" {% if active_op == 'intersection' %}selected{% endif %}>Intersection (∩)</option>
+                            <option value="difference" {% if active_op == 'difference' %}selected{% endif %}>Difference (A - B)</option>
+                            <option value="sym_difference" {% if active_op == 'sym_difference' %}selected{% endif %}>Symmetric Diff (Δ)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="set_b" class="form-label font-weight-bold">Set B</label>
+                        <select class="form-select form-control-custom" id="set_b" name="set_b" required>
+                            <option value="sports" {% if active_b == 'sports' %}selected{% endif %}>Sports Club (S)</option>
+                            <option value="coding" {% if active_b == 'coding' or not active_b %}selected{% endif %}>Coding Club (C)</option>
+                            <option value="drama" {% if active_b == 'drama' %}selected{% endif %}>Drama Club (D)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-primary-custom w-100 d-flex align-items-center justify-content-center gap-2" style="height: 50px;">
+                            <i class="bi bi-funnel-fill"></i> Run Analysis
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Operations Output -->
+                {% if op_label %}
+                    <div class="border rounded p-4 bg-primary bg-opacity-10">
+                        <h5 class="font-weight-bold mb-3 text-info">Analysis Result: {{ op_label }}</h5>
+                        
+                        {% if result_students %}
+                            <div class="row row-cols-1 row-cols-md-3 g-3">
+                                {% for student in result_students %}
+                                <div class="col">
+                                    <div class="card-custom p-3 mb-0 h-100" style="background-color: var(--bg-secondary);">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div>
+                                                <strong class="d-block text-truncate" style="max-width: 150px;">{{ student.name }}</strong>
+                                                <small class="text-secondary">{{ student.student_id }}</small>
+                                            </div>
+                                            <span class="grade-badge {% if student.grade == 'A' %}grade-badge-a{% elif student.grade == 'B' %}grade-badge-b{% elif student.grade == 'C' %}grade-badge-c{% elif student.grade == 'D' %}grade-badge-d{% elif student.grade == 'E' %}grade-badge-e{% else %}grade-badge-f{% endif %}">Grade {{ student.grade }}</span>
+                                        </div>
+                                        <div class="mt-2">
+                                            {% for club in student.clubs.split(',') %}
+                                                <span class="badge bg-secondary mb-1" style="font-size: 0.75rem;">{{ club }}</span>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="text-center p-3 text-secondary">
+                                <i class="bi bi-slash-circle fs-3 d-block mb-2"></i>
+                                The result set is empty. No students match this set relationship.
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

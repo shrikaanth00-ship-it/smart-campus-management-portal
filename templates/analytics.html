@@ -1,0 +1,314 @@
+{% extends 'base.html' %}
+
+{% block title %}Performance Analytics - Smart Campus{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4 font-weight-bold">Academic Performance Analytics</h2>
+
+    <div class="row">
+        <!-- Control Console -->
+        <div class="col-lg-4 mb-4">
+            <div class="card-custom mb-4">
+                <h4 class="font-weight-bold mb-3"><i class="bi bi-file-earmark-spreadsheet text-primary"></i> Data Source Selection</h4>
+                <p class="text-secondary mb-4">
+                    Switch between uploaded datasets or upload a new gradesheet (.csv) to recalculate stats.
+                </p>
+
+                <!-- File Switcher Dropdown -->
+                {% if available_files %}
+                    <form action="{{ url_for('analytics.analytics_page') }}" method="GET" class="mb-4">
+                        <label for="file" class="form-label font-weight-bold">Active Dataset File</label>
+                        <div class="d-flex gap-2">
+                            <select class="form-select form-control-custom" id="file" name="file" onchange="this.form.submit()">
+                                {% for f in available_files %}
+                                    <option value="{{ f }}" {% if stats and stats.filename == f %}selected{% endif %}>{{ f }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </form>
+                {% endif %}
+
+                <!-- CSV Upload Form -->
+                <form action="{{ url_for('analytics.upload_csv') }}" method="POST" enctype="multipart/form-data" class="mb-3">
+                    <div class="mb-3">
+                        <label for="csv_file" class="form-label font-weight-bold">Upload New Grades CSV</label>
+                        <input class="form-control form-control-custom" type="file" id="csv_file" name="csv_file" accept=".csv" required>
+                        <div class="form-text text-secondary small">CSV should contain columns: <code>student_id</code>, <code>name</code>, and subject scores.</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary-custom w-100 d-flex align-items-center justify-content-center gap-2">
+                        <i class="bi bi-upload"></i> Upload & Process Sheet
+                    </button>
+                </form>
+
+                <!-- Reset Button -->
+                <form action="{{ url_for('analytics.reset_sample_csv') }}" method="POST" onsubmit="return confirm('Reset sample CSV file?');">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary w-100 mt-2">
+                        <i class="bi bi-arrow-counterclockwise"></i> Reset Demo Dataset
+                    </button>
+                </form>
+            </div>
+
+            <!-- Top Performers Card -->
+            {% if stats %}
+                <div class="card-custom">
+                    <h4 class="font-weight-bold mb-3"><i class="bi bi-trophy text-warning"></i> Top Class Performers</h4>
+                    <p class="text-secondary small mb-4">Students with highest average scores across all subjects.</p>
+                    
+                    <ul class="list-group list-group-flush" style="background: transparent;">
+                        {% for rank in range(stats.top_performers|length) %}
+                            {% set student = stats.top_performers[rank] %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center bg-transparent border-secondary px-0 py-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <span class="fs-4 fw-bold {% if rank == 0 %}text-warning{% elif rank == 1 %}text-secondary{% else %}text-danger{% endif %}">
+                                        #{{ rank + 1 }}
+                                    </span>
+                                    <div>
+                                        <strong class="d-block text-truncate" style="max-width: 150px;">{{ student.name }}</strong>
+                                        <small class="text-secondary">{{ student.student_id }}</small>
+                                    </div>
+                                </div>
+                                <span class="badge bg-success p-2 fs-6">Avg: {{ "%.2f"|format(student.Overall_Average) }}%</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Analytics Output Column -->
+        <div class="col-lg-8 mb-4">
+            {% if stats %}
+                <!-- Metrics Summary row -->
+                <div class="row mb-4">
+                    <div class="col-md-6 mb-3">
+                        <div class="card-custom py-3 px-4 stat-card" style="margin-bottom: 0;">
+                            <div class="stat-icon bg-primary">
+                                <i class="bi bi-mortarboard-fill"></i>
+                            </div>
+                            <div class="stat-info">
+                                <div class="stat-value">{{ stats.total_students }}</div>
+                                <div class="stat-label">Total Student Records</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card-custom py-3 px-4 stat-card" style="margin-bottom: 0;">
+                            <div class="stat-icon bg-success">
+                                <i class="bi bi-graph-up-arrow"></i>
+                            </div>
+                            <div class="stat-info">
+                                <div class="stat-value">{{ stats.class_average }}%</div>
+                                <div class="stat-label">Overall Class Average</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Descriptive Statistics Table -->
+                <div class="card-custom mb-4">
+                    <h5 class="font-weight-bold mb-3"><i class="bi bi-calculator-fill text-accent"></i> Subject Performance Statistics (NumPy/Pandas)</h5>
+                    <div class="table-responsive">
+                        <table class="table table-custom w-100">
+                            <thead>
+                                <tr>
+                                    <th>Subject / Test</th>
+                                    <th>Mean Score</th>
+                                    <th>Median</th>
+                                    <th>Std. Deviation</th>
+                                    <th>Min</th>
+                                    <th>Max</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for sub in stats.subjects_stats %}
+                                <tr>
+                                    <td><strong>{{ sub.subject }}</strong></td>
+                                    <td>{{ sub.mean }}%</td>
+                                    <td>{{ sub.median }}%</td>
+                                    <td>{{ sub.std }}</td>
+                                    <td>{{ sub.min }}%</td>
+                                    <td>{{ sub.max }}%</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Chart.js Interactive Displays -->
+                <div class="row">
+                    <div class="col-md-6 mb-4">
+                        <div class="card-custom h-100 p-4">
+                            <h6 class="font-weight-bold text-start mb-3"><i class="bi bi-bar-chart-fill text-primary"></i> Subject Performance Metrics</h6>
+                            <p class="text-secondary small mb-3">Mean, Median, and Maximum scores comparison.</p>
+                            <div class="chart-container">
+                                <canvas id="subjectCompareChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-4">
+                        <div class="card-custom h-100 p-4">
+                            <h6 class="font-weight-bold text-start mb-3"><i class="bi bi-trophy-fill text-warning"></i> Top Performers Benchmark</h6>
+                            <p class="text-secondary small mb-3">Visualizing performance rankings of top 3 class students.</p>
+                            <div class="chart-container">
+                                <canvas id="topPerformersChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="card-custom text-center p-5">
+                    <i class="bi bi-clipboard2-data fs-1 d-block text-secondary mb-3"></i>
+                    <h4>No Spreadsheet Data Loaded</h4>
+                    <p class="text-secondary">Please check the sample file or upload a valid gradesheet to render calculations.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if stats %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        let subjectCompareChartInstance = null;
+        let topPerformersChartInstance = null;
+
+        function initAnalyticsCharts() {
+            const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+            const textMutedColor = isDark ? '#94a3b8' : '#64748b';
+            const gridColor = isDark ? 'rgba(51, 65, 85, 0.5)' : 'rgba(229, 231, 235, 0.5)';
+
+            // Destroy existing instances if any
+            if (subjectCompareChartInstance) {
+                subjectCompareChartInstance.destroy();
+                subjectCompareChartInstance = null;
+            }
+            if (topPerformersChartInstance) {
+                topPerformersChartInstance.destroy();
+                topPerformersChartInstance = null;
+            }
+
+            // Chart 1: Subject Score Comparison
+            const canvas1 = document.getElementById('subjectCompareChart');
+            if (canvas1) {
+                const ctx1 = canvas1.getContext('2d');
+                const statsData = {{ stats.subjects_stats|tojson }};
+                const labels = statsData.map(s => s.subject);
+                const means = statsData.map(s => s.mean);
+                const medians = statsData.map(s => s.median);
+                const maxes = statsData.map(s => s.max);
+
+                subjectCompareChartInstance = new Chart(ctx1, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: 'Mean',
+                                data: means,
+                                backgroundColor: 'rgba(59, 130, 246, 0.75)',
+                                borderColor: '#3b82f6',
+                                borderWidth: 1.5,
+                                borderRadius: 4
+                            },
+                            {
+                                label: 'Median',
+                                data: medians,
+                                backgroundColor: 'rgba(16, 185, 129, 0.75)',
+                                borderColor: '#10b981',
+                                borderWidth: 1.5,
+                                borderRadius: 4
+                            },
+                            {
+                                label: 'Max',
+                                data: maxes,
+                                backgroundColor: 'rgba(139, 92, 246, 0.75)',
+                                borderColor: '#8b5cf6',
+                                borderWidth: 1.5,
+                                borderRadius: 4
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                labels: { color: textMutedColor, font: { family: 'Outfit' } }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100,
+                                ticks: { color: textMutedColor },
+                                grid: { color: gridColor }
+                            },
+                            x: {
+                                ticks: { color: textMutedColor },
+                                grid: { display: false }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Chart 2: Top Performers
+            const canvas2 = document.getElementById('topPerformersChart');
+            if (canvas2) {
+                const ctx2 = canvas2.getContext('2d');
+                const topPerformers = {{ stats.top_performers|tojson }};
+                const performerNames = topPerformers.map(p => p.name);
+                const performerScores = topPerformers.map(p => p.Overall_Average);
+
+                topPerformersChartInstance = new Chart(ctx2, {
+                    type: 'bar',
+                    data: {
+                        labels: performerNames,
+                        datasets: [{
+                            label: 'Overall Average (%)',
+                            data: performerScores,
+                            backgroundColor: 'rgba(245, 158, 11, 0.75)',
+                            borderColor: '#f59e0b',
+                            borderWidth: 1.5,
+                            borderRadius: 4,
+                            barThickness: 45
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100,
+                                ticks: { color: textMutedColor },
+                                grid: { color: gridColor }
+                            },
+                            x: {
+                                ticks: { color: textMutedColor },
+                                grid: { display: false }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Initialize charts on page load
+        initAnalyticsCharts();
+
+        // Listen for themeChanged custom event
+        window.addEventListener("themeChanged", function(e) {
+            initAnalyticsCharts();
+        });
+    });
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,371 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Dashboard - Smart Campus{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="m-0 font-weight-bold">Campus Control Center</h2>
+        <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 fw-bold">
+            <i class="bi bi-clock-history"></i> Live Sync Active
+        </span>
+    </div>
+
+    <!-- Stats Widgets Grid -->
+    <div class="row mb-4">
+        <!-- Total Students -->
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card-custom py-3 px-4 stat-card h-100 mb-0">
+                <div class="stat-icon bg-primary">
+                    <i class="bi bi-people-fill"></i>
+                </div>
+                <div class="stat-info">
+                    <div class="stat-value counter-val" data-target="{{ stats.students_count }}">0</div>
+                    <div class="stat-label">Registered Students</div>
+                </div>
+            </div>
+        </div>
+        <!-- Active Courses -->
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card-custom py-3 px-4 stat-card h-100 mb-0">
+                <div class="stat-icon bg-danger">
+                    <i class="bi bi-journal-bookmark-fill"></i>
+                </div>
+                <div class="stat-info">
+                    <div class="stat-value counter-val" data-target="{{ stats.courses_count }}">0</div>
+                    <div class="stat-label">Active Courses</div>
+                </div>
+            </div>
+        </div>
+        <!-- Class Average Marks -->
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card-custom py-3 px-4 stat-card h-100 mb-0">
+                <div class="stat-icon bg-success">
+                    <i class="bi bi-graph-up"></i>
+                </div>
+                <div class="stat-info">
+                    <div class="stat-value"><span class="counter-val-float" data-target="{{ stats.class_average }}">0.0</span>%</div>
+                    <div class="stat-label">Class Average Score</div>
+                </div>
+            </div>
+        </div>
+        <!-- Pending Fees -->
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card-custom py-3 px-4 stat-card h-100 mb-0">
+                <div class="stat-icon bg-warning">
+                    <i class="bi bi-currency-dollar"></i>
+                </div>
+                <div class="stat-info">
+                    <div class="stat-value">$<span class="counter-val" data-target="{{ stats.unpaid_fees_sum }}">0</span></div>
+                    <div class="stat-label">Unpaid Tuition Balance</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart.js Visualization Panel Row -->
+    <div class="row mb-4">
+        <!-- Grade Distribution Chart -->
+        <div class="col-lg-6 mb-4">
+            <div class="card-custom h-100">
+                <h5 class="font-weight-bold mb-3"><i class="bi bi-pie-chart-fill text-primary"></i> Academic Grades Distribution</h5>
+                <p class="text-secondary small mb-4">Real-time compilation of student letter grades registered in database.</p>
+                <div class="chart-container">
+                    <canvas id="gradesDoughnutChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Course Popularity Chart -->
+        <div class="col-lg-6 mb-4">
+            <div class="card-custom h-100">
+                <h5 class="font-weight-bold mb-3"><i class="bi bi-bar-chart-fill text-danger"></i> Course Enrollment Popularity</h5>
+                <p class="text-secondary small mb-4">Enrollment densities (student counts) per academic syllabus course code.</p>
+                <div class="chart-container">
+                    <canvas id="courseBarChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Shortcuts & Detailed Statistics Row -->
+    <div class="row">
+        <!-- Highlights & Top Performer -->
+        <div class="col-lg-4 mb-4">
+            <div class="card-custom mb-4">
+                <h5 class="font-weight-bold mb-3"><i class="bi bi-star-fill text-warning"></i> Campus Performance Highlights</h5>
+                
+                <div class="border rounded p-3 mb-3 bg-light bg-opacity-10 d-flex align-items-center gap-3">
+                    <div class="stat-icon bg-warning text-white rounded-circle fs-3 p-1 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                        <i class="bi bi-trophy-fill"></i>
+                    </div>
+                    <div>
+                        <small class="text-muted d-block font-weight-bold">Top Academic Performer</small>
+                        <strong class="fs-5 text-primary">{{ stats.top_performer_name }}</strong>
+                        <span class="badge bg-success ms-2">{{ stats.top_performer_marks }}%</span>
+                    </div>
+                </div>
+
+                <div class="border rounded p-3 bg-light bg-opacity-10 d-flex align-items-center gap-3">
+                    <div class="stat-icon bg-success text-white rounded-circle fs-3 p-1 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                        <i class="bi bi-wallet2"></i>
+                    </div>
+                    <div>
+                        <small class="text-muted d-block font-weight-bold">Total Fees Collected</small>
+                        <strong class="fs-5 text-success">${{ "%.2f"|format(stats.paid_fees_sum) }}</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Action Links -->
+            <div class="card-custom">
+                <h5 class="font-weight-bold mb-3"><i class="bi bi-lightning-charge-fill text-accent"></i> Administrative Actions</h5>
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('registration.register_student') }}" class="btn btn-sm btn-outline-success text-start p-2 d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-person-plus-fill me-2"></i> Register Student</span>
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                    <a href="{{ url_for('enrollment.enroll_page') }}" class="btn btn-sm btn-outline-danger text-start p-2 d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-book-half me-2"></i> Enroll Courses</span>
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                    <a href="{{ url_for('sorting_searching.sort_search_page') }}" class="btn btn-sm btn-outline-info text-start p-2 d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-sort-numeric-down me-2"></i> Sort & Search Visualizer</span>
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Logs Table -->
+        <div class="col-lg-8 mb-4">
+            <div class="card-custom h-100">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5 class="font-weight-bold m-0"><i class="bi bi-clock-history text-accent"></i> Recent Registrations</h5>
+                    <a href="{{ url_for('records.manage_records') }}" class="btn btn-sm btn-primary-custom">View All Records</a>
+                </div>
+                
+                {% if recent_students %}
+                    <div class="table-responsive">
+                        <table class="table table-custom w-100">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Grade</th>
+                                    <th>Remarks Summary</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for student in recent_students %}
+                                <tr>
+                                    <td><strong>{{ student.student_id }}</strong></td>
+                                    <td>{{ student.name }}</td>
+                                    <td>
+                                        <span class="grade-badge {% if student.grade == 'A' %}grade-badge-a{% elif student.grade == 'B' %}grade-badge-b{% elif student.grade == 'C' %}grade-badge-c{% elif student.grade == 'D' %}grade-badge-d{% elif student.grade == 'E' %}grade-badge-e{% else %}grade-badge-f{% endif %}">
+                                            Grade {{ student.grade }}
+                                        </span>
+                                    </td>
+                                    <td class="text-truncate" style="max-width: 250px;">{{ student.remarks }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center p-5 text-secondary">
+                        <i class="bi bi-person-slash fs-1 d-block mb-3"></i>
+                        No student profiles registered yet.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // 1. Counter Animations
+        const counters = document.querySelectorAll(".counter-val");
+        counters.forEach(counter => {
+            const target = +counter.getAttribute("data-target");
+            const duration = 1000; // ms
+            const stepTime = 15;
+            const steps = duration / stepTime;
+            const increment = target / steps;
+            let current = 0;
+            
+            const timer = setInterval(() => {
+                current += increment;
+                if (current >= target) {
+                    counter.innerText = target.toLocaleString();
+                    clearInterval(timer);
+                } else {
+                    counter.innerText = Math.ceil(current).toLocaleString();
+                }
+            }, stepTime);
+        });
+
+        const floatCounters = document.querySelectorAll(".counter-val-float");
+        floatCounters.forEach(counter => {
+            const target = parseFloat(counter.getAttribute("data-target"));
+            if (isNaN(target)) return;
+            const duration = 1000;
+            const stepTime = 15;
+            const steps = duration / stepTime;
+            const increment = target / steps;
+            let current = 0;
+            
+            const timer = setInterval(() => {
+                current += increment;
+                if (current >= target) {
+                    counter.innerText = target.toFixed(1);
+                    clearInterval(timer);
+                } else {
+                    counter.innerText = current.toFixed(1);
+                }
+            }, stepTime);
+        });
+
+        // 2. Chart.js Configurations and Initialization
+        let gradesChartInstance = null;
+        let courseChartInstance = null;
+
+        function initDashboardCharts() {
+            const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+            const textMutedColor = isDark ? '#94a3b8' : '#64748b';
+            const gridColor = isDark ? 'rgba(51, 65, 85, 0.5)' : 'rgba(229, 231, 235, 0.5)';
+
+            // Destroy existing instances if any
+            if (gradesChartInstance) {
+                gradesChartInstance.destroy();
+                gradesChartInstance = null;
+            }
+            if (courseChartInstance) {
+                courseChartInstance.destroy();
+                courseChartInstance = null;
+            }
+
+            const gradeCanvas = document.getElementById('gradesDoughnutChart');
+            const courseCanvas = document.getElementById('courseBarChart');
+
+            if (gradeCanvas) {
+                const gradeCtx = gradeCanvas.getContext('2d');
+                const gradeLabels = {{ stats.grades_labels|tojson }};
+                const gradeValues = {{ stats.grades_values|tojson }};
+                
+                if (gradeLabels.length > 0) {
+                    gradesChartInstance = new Chart(gradeCtx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: gradeLabels,
+                            datasets: [{
+                                data: gradeValues,
+                                backgroundColor: [
+                                    '#10b981', // A
+                                    '#3b82f6', // B
+                                    '#6366f1', // C
+                                    '#f59e0b', // D
+                                    '#a855f7', // E
+                                    '#ef4444'  // F
+                                ],
+                                borderWidth: 2,
+                                borderColor: isDark ? '#1e293b' : '#ffffff'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    position: 'right',
+                                    labels: {
+                                        color: textMutedColor,
+                                        font: {
+                                            family: 'Outfit'
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                } else {
+                    gradeCtx.clearRect(0, 0, gradeCanvas.width, gradeCanvas.height);
+                    gradeCtx.fillStyle = textMutedColor;
+                    gradeCtx.font = '14px Outfit';
+                    gradeCtx.textAlign = 'center';
+                    gradeCtx.fillText('No data available. Register students first.', 150, 100);
+                }
+            }
+
+            if (courseCanvas) {
+                const courseCtx = courseCanvas.getContext('2d');
+                const courseLabels = {{ stats.course_labels|tojson }};
+                const courseValues = {{ stats.course_values|tojson }};
+                
+                if (courseLabels.length > 0) {
+                    courseChartInstance = new Chart(courseCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: courseLabels,
+                            datasets: [{
+                                label: 'Students Enrolled',
+                                data: courseValues,
+                                backgroundColor: 'rgba(239, 68, 68, 0.75)',
+                                borderColor: '#ef4444',
+                                borderWidth: 1.5,
+                                borderRadius: 6
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    display: false
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    ticks: {
+                                        stepSize: 1,
+                                        color: textMutedColor
+                                    },
+                                    grid: {
+                                        color: gridColor
+                                    }
+                                },
+                                x: {
+                                    ticks: {
+                                        color: textMutedColor
+                                    },
+                                    grid: {
+                                        display: false
+                                    }
+                                }
+                            }
+                        }
+                    });
+                } else {
+                    courseCtx.clearRect(0, 0, courseCanvas.width, courseCanvas.height);
+                    courseCtx.fillStyle = textMutedColor;
+                    courseCtx.font = '14px Outfit';
+                    courseCtx.textAlign = 'center';
+                    courseCtx.fillText('No courses active.', 150, 100);
+                }
+            }
+        }
+
+        // Initialize dashboard charts
+        initDashboardCharts();
+
+        // Listen for themeChanged custom event
+        window.addEventListener("themeChanged", function(e) {
+            initDashboardCharts();
+        });
+    });
+</script>
+{% endblock %}

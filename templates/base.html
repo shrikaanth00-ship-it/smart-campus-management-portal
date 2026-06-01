@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Smart Campus Information System{% endblock %}</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom Style CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script>
+        window.userRole = "{{ session.role or 'student' }}";
+        window.studentId = "{{ session.student_id or '' }}";
+    </script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <div class="wrapper">
+        <!-- Sidebar -->
+        <nav id="sidebar" class="d-flex flex-column">
+            <div class="sidebar-header">
+                <h4 class="m-0 font-weight-bold" style="color: var(--sidebar-color); transition: color var(--transition-speed);">
+                    <i class="bi bi-grid-fill text-primary"></i> Smart Campus
+                </h4>
+            </div>
+            <ul class="list-unstyled components flex-grow-1">
+                {% if session.role == 'admin' %}
+                <li class="{% if request.endpoint == 'landing' %}active{% endif %}">
+                    <a href="{{ url_for('landing') }}">
+                        <i class="bi bi-house-door-fill text-info"></i> Home
+                    </a>
+                </li>
+                <li class="{% if request.endpoint == 'dashboard' %}active{% endif %}">
+                    <a href="{{ url_for('dashboard') }}">
+                        <i class="bi bi-speedometer2 text-warning"></i> Dashboard
+                    </a>
+                </li>
+                <li class="{% if request.endpoint == 'registration.register_student' %}active{% endif %}">
+                    <a href="{{ url_for('registration.register_student') }}">
+                        <i class="bi bi-person-plus-fill text-success"></i> Registration
+                    </a>
+                </li>
+                <li class="{% if request.endpoint == 'enrollment.enroll_page' %}active{% endif %}">
+                    <a href="{{ url_for('enrollment.enroll_page') }}">
+                        <i class="bi bi-book-half text-danger"></i> Course Enrollment
+                    </a>
+                </li>
+                <li class="{% if request.endpoint == 'records.manage_records' %}active{% endif %}">
+                    <a href="{{ url_for('records.manage_records') }}">
+                        <i class="bi bi-journal-text text-primary"></i> Record Management
+                    </a>
+                </li>
+                <li class="{% if request.endpoint == 'attendance.view_attendance' %}active{% endif %}">
+                    <a href="{{ url_for('attendance.view_attendance') }}">
+                        <i class="bi bi-calendar-check-fill text-danger"></i> Attendance Management
+                    </a>
+                </li>
+                <li class="{% if request.endpoint == 'sorting_searching.sort_search_page' %}active{% endif %}">
+                    <a href="{{ url_for('sorting_searching.sort_search_page') }}">
+                        <i class="bi bi-sort-numeric-down text-info"></i> ID Sort & Search
+                    </a>
+                </li>
+                <li class="{% if request.endpoint == 'fees.calculate_fees' %}active{% endif %}">
+                    <a href="{{ url_for('fees.calculate_fees') }}">
+                        <i class="bi bi-currency-dollar text-success"></i> Fee Calculator
+                    </a>
+                </li>
+                <li class="{% if request.endpoint == 'file_handling.files_page' %}active{% endif %}">
+                    <a href="{{ url_for('file_handling.files_page') }}">
+                        <i class="bi bi-folder2-open text-warning"></i> Academic File System
+                    </a>
+                </li>
+                <li class="{% if request.endpoint == 'directory_scan.scan_page' %}active{% endif %}">
+                    <a href="{{ url_for('directory_scan.scan_page') }}">
+                        <i class="bi bi-search text-danger"></i> System Dir Scanner
+                    </a>
+                </li>
+                <li class="{% if request.endpoint == 'analytics.analytics_page' %}active{% endif %}">
+                    <a href="{{ url_for('analytics.analytics_page') }}">
+                        <i class="bi bi-graph-up-arrow text-primary"></i> Statistics & Analytics
+                    </a>
+                </li>
+                {% elif session.role == 'student' %}
+                <li class="active">
+                    <a href="#dashboard" class="student-nav-link">
+                        <i class="bi bi-speedometer2 text-primary"></i> Dashboard
+                    </a>
+                </li>
+                <li>
+                    <a href="#profile" class="student-nav-link">
+                        <i class="bi bi-person-fill text-info"></i> My Profile
+                    </a>
+                </li>
+                <li>
+                    <a href="#courses" class="student-nav-link">
+                        <i class="bi bi-book-half text-danger"></i> My Courses
+                    </a>
+                </li>
+                <li>
+                    <a href="#attendance" class="student-nav-link">
+                        <i class="bi bi-calendar-check-fill text-success"></i> My Attendance
+                    </a>
+                </li>
+                <li>
+                    <a href="#results" class="student-nav-link">
+                        <i class="bi bi-award-fill text-warning"></i> My Results
+                    </a>
+                </li>
+                <li>
+                    <a href="#fees" class="student-nav-link">
+                        <i class="bi bi-currency-dollar text-success"></i> My Fees
+                    </a>
+                </li>
+                <li>
+                    <a href="#comparison" class="student-nav-link">
+                        <i class="bi bi-graph-up-arrow text-info"></i> Class Comparison
+                    </a>
+                </li>
+                <li>
+                    <a href="#ai-assistant" class="student-nav-link">
+                        <i class="bi bi-robot text-primary"></i> AI Assistant
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+            <div class="p-3 text-center border-top" style="border-color: var(--sidebar-border) !important; transition: border-color var(--transition-speed);">
+                <small class="text-muted">v1.0.0 College Project</small>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <div id="content">
+            <!-- Top Navbar -->
+            <div class="top-navbar">
+                <button type="button" id="sidebarCollapse" class="btn btn-outline-secondary">
+                    <i class="bi bi-list"></i>
+                </button>
+                
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill small fw-semibold">
+                        <i class="bi bi-person-fill-check me-1"></i> Logged in as: 
+                        {% if session.role == 'admin' %}
+                            <strong>Admin</strong> (User: {{ session.username }})
+                        {% else %}
+                            <strong>Student</strong> (ID: {{ session.student_id }})
+                        {% endif %}
+                    </span>
+                </div>
+                
+                <h4 class="m-0 font-weight-bold text-center flex-grow-1 d-none d-md-block" style="font-size: 1.15rem;">Smart Campus Management Portal</h4>
+                
+                <div class="d-flex align-items-center gap-3">
+                    <!-- Notifications Dropdown -->
+                    <div class="dropdown">
+                        <button class="btn btn-link text-secondary p-1 position-relative" type="button" id="notificationsDropdown" data-bs-toggle="dropdown" aria-expanded="false" style="text-decoration: none;">
+                            <i class="bi bi-bell-fill fs-5"></i>
+                            <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle" style="width: 8px; height: 8px;"></span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow border border-secondary border-opacity-10 py-2" aria-labelledby="notificationsDropdown" style="border-radius: 12px; font-size: 0.88rem;">
+                            <li><h6 class="dropdown-header font-weight-bold">Notifications</h6></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item py-2" href="#"><i class="bi bi-info-circle text-primary me-2"></i> Welcome to the Smart Campus!</a></li>
+                            <li><a class="dropdown-item py-2" href="#"><i class="bi bi-calendar-event text-success"></i> Session logged in successfully.</a></li>
+                        </ul>
+                    </div>
+
+                    <!-- User Profile Avatar Circle -->
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="d-flex align-items-center justify-content-center text-white bg-primary rounded-circle fw-bold font-monospace" style="width: 32px; height: 32px; font-size: 0.9rem; text-transform: uppercase; box-shadow: 0 0 10px rgba(59, 130, 246, 0.4);">
+                            {{ session.username[0] }}
+                        </div>
+                    </div>
+                    
+                    <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline-danger d-flex align-items-center gap-1" style="border-radius: 8px;" title="Logout Session">
+                        <i class="bi bi-box-arrow-right"></i> <span class="d-none d-sm-inline">Logout</span>
+                    </a>
+                    <button type="button" id="theme-toggle" class="theme-toggle-btn" title="Toggle Theme">
+                        <i id="theme-icon" class="bi bi-moon-stars-fill text-primary"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="container-fluid p-0">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show card-custom py-3 mb-4" role="alert">
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if category == 'success' %}
+                                        <i class="bi bi-check-circle-fill text-success fs-4"></i>
+                                    {% else %}
+                                        <i class="bi bi-exclamation-triangle-fill text-danger fs-4"></i>
+                                    {% endif %}
+                                    <div>{{ message|safe }}</div>
+                                </div>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <!-- Page Content -->
+            <div class="fade-in-content">
+                {% block content %}{% endblock %}
+            </div>
+
+            <!-- Professional Branding Footer -->
+            <footer class="mt-5 pt-4 pb-3 border-top text-secondary small">
+                <div class="container-fluid">
+                    <div class="row align-items-center">
+                        <div class="col-md-6 text-md-start mb-2 mb-md-0">
+                            <strong>Smart Campus Information Portal</strong> &copy; 2026. All rights reserved.
+                        </div>
+                        <div class="col-md-6 text-md-end">
+                            <span class="badge bg-primary bg-opacity-10 text-primary p-2">College Mini-Project V1.0</span>
+                        </div>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Floating Chatbot Widget -->
+    <div class="chatbot-widget" id="chatbotWidget">
+        <!-- Chat Bubble Toggle -->
+        <button class="chatbot-bubble shadow-lg" id="chatbotBubbleBtn" title="Ask Campus Assistant">
+            <i class="bi bi-robot"></i>
+        </button>
+        
+        <!-- Chat Window -->
+        <div class="chatbot-window shadow-lg d-none" id="chatbotWindow">
+            <div class="chatbot-header d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="stat-icon bg-primary bg-opacity-10 text-primary" style="width: 35px; height: 35px; border-radius: 8px; font-size: 1.1rem;">
+                        <i class="bi bi-robot"></i>
+                    </div>
+                    <div>
+                        <h6 class="m-0 fw-bold" style="font-size: 0.9rem;">Campus Assistant</h6>
+                        <small class="text-secondary" style="font-size: 0.7rem;">Interactive Helper</small>
+                    </div>
+                </div>
+                <button class="btn-close btn-sm" id="chatbotCloseBtn" style="font-size: 0.75rem; filter: var(--theme-close-filter); transition: filter var(--transition-speed);"></button>
+            </div>
+            
+            <div class="chatbot-messages" id="chatbotMessages">
+                <div class="message bot-message">
+                    👋 Hello! I am your Smart Campus AI assistant. How can I help you today?
+                </div>
+            </div>
+            
+            <!-- Dynamic Suggestions Grouped Container -->
+            <div class="chatbot-suggestions-container" id="chatbotSuggestionsContainer"></div>
+            
+            <form class="chatbot-input-area border-top border-secondary border-opacity-25 d-flex" id="chatbotForm" style="padding: 10px; background: var(--bg-secondary);">
+                <input type="text" id="chatbotInput" placeholder="Type a command (e.g. search 101)..." required autocomplete="off" style="border: none; background: transparent; color: var(--text-primary); outline: none; flex-grow: 1; font-size: 0.88rem; padding: 5px 10px;">
+                <button type="submit" class="btn btn-primary btn-sm d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 50%; padding: 0;" title="Send">
+                    <i class="bi bi-send-fill" style="font-size: 0.85rem;"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom Main JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

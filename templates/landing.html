@@ -1,0 +1,646 @@
+{% extends 'base.html' %}
+
+{% block title %}Welcome - Smart Campus System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+        <!-- Live Statistics Cards (6 Card Row) -->
+        <div class="row mb-4">
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-4">
+                <div class="card-custom h-100 p-3 d-flex align-items-center justify-content-between">
+                    <div>
+                        <h3 class="counter-val m-0 fw-bold fs-4" data-target="{{ stats.students_count }}">0</h3>
+                        <small class="text-secondary font-weight-bold" style="font-size: 0.72rem;">Total Students</small>
+                    </div>
+                    <div class="stat-icon bg-success bg-opacity-10 text-success" style="width: 40px; height: 40px; font-size: 1.2rem; border-radius: 8px;">
+                        <i class="bi bi-people-fill"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-4">
+                <div class="card-custom h-100 p-3 d-flex align-items-center justify-content-between">
+                    <div>
+                        <h3 class="counter-val m-0 fw-bold fs-4" data-target="{{ stats.courses_count }}">0</h3>
+                        <small class="text-secondary font-weight-bold" style="font-size: 0.72rem;">Active Courses</small>
+                    </div>
+                    <div class="stat-icon bg-danger bg-opacity-10 text-danger" style="width: 40px; height: 40px; font-size: 1.2rem; border-radius: 8px;">
+                        <i class="bi bi-journal-bookmark-fill"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-4">
+                <div class="card-custom h-100 p-3 d-flex align-items-center justify-content-between">
+                    <div>
+                        <h3 class="counter-val-float m-0 fw-bold fs-4" data-target="{{ stats.class_average }}">0.0</h3>
+                        <small class="text-secondary font-weight-bold" style="font-size: 0.72rem;">Average Score (%)</small>
+                    </div>
+                    <div class="stat-icon bg-primary bg-opacity-10 text-primary" style="width: 40px; height: 40px; font-size: 1.2rem; border-radius: 8px;">
+                        <i class="bi bi-award-fill"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-4">
+                <div class="card-custom h-100 p-3 d-flex align-items-center justify-content-between">
+                    <div>
+                        <h3 class="counter-val-float m-0 fw-bold fs-4" data-target="{{ stats.avg_attendance }}">0.0</h3>
+                        <small class="text-secondary font-weight-bold" style="font-size: 0.72rem;">Attendance Avg</small>
+                    </div>
+                    <div class="stat-icon bg-info bg-opacity-10 text-info" style="width: 40px; height: 40px; font-size: 1.2rem; border-radius: 8px;">
+                        <i class="bi bi-calendar-check-fill"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-4">
+                <div class="card-custom h-100 p-3 d-flex align-items-center justify-content-between">
+                    <div>
+                        <h3 class="counter-val m-0 fw-bold fs-4" data-target="{{ stats.paid_fees_sum }}">0</h3>
+                        <small class="text-secondary font-weight-bold" style="font-size: 0.72rem;">Fees Collected ($)</small>
+                    </div>
+                    <div class="stat-icon bg-success bg-opacity-10 text-success" style="width: 40px; height: 40px; font-size: 1.2rem; border-radius: 8px;">
+                        <i class="bi bi-cash-coin"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-2 col-md-4 col-sm-6 mb-4">
+                <div class="card-custom h-100 p-3 d-flex align-items-center justify-content-between">
+                    <div>
+                        <h3 class="counter-val m-0 fw-bold fs-4" data-target="{{ stats.pending_fees }}">0</h3>
+                        <small class="text-secondary font-weight-bold" style="font-size: 0.72rem;">Pending Tuition ($)</small>
+                    </div>
+                    <div class="stat-icon bg-warning bg-opacity-10 text-warning" style="width: 40px; height: 40px; font-size: 1.2rem; border-radius: 8px;">
+                        <i class="bi bi-currency-dollar"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Real-Time Charts Grid (2x2 Dashboard) -->
+        <div class="row mb-4">
+            <div class="col-lg-6 mb-4">
+                <div class="card-custom h-100">
+                    <h5 class="font-weight-bold mb-3"><i class="bi bi-bar-chart-fill text-primary"></i> Grades Distribution</h5>
+                    <p class="text-secondary small mb-4">Breakdown of student counts by evaluated letter grade.</p>
+                    <div class="chart-container" style="height: 280px;">
+                        <canvas id="gradesChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 mb-4">
+                <div class="card-custom h-100">
+                    <h5 class="font-weight-bold mb-3"><i class="bi bi-pie-chart-fill text-success"></i> Tuition Payment Ratio</h5>
+                    <p class="text-secondary small mb-4">Proportion of student accounts marked Paid vs Unpaid.</p>
+                    <div class="chart-container" style="height: 280px;">
+                        <canvas id="feeRatioChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mb-5">
+            <div class="col-lg-6 mb-4">
+                <div class="card-custom h-100">
+                    <h5 class="font-weight-bold mb-3"><i class="bi bi-graph-up text-danger"></i> Course Enrollment Popularity</h5>
+                    <p class="text-secondary small mb-4">Total number of students enrolled per academic course.</p>
+                    <div class="chart-container" style="height: 280px;">
+                        <canvas id="coursePopularityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 mb-4">
+                <div class="card-custom h-100">
+                    <h5 class="font-weight-bold mb-3"><i class="bi bi-activity text-info"></i> Attendance Trends</h5>
+                    <p class="text-secondary small mb-4">Total counts of Present vs Absent students for the past 6 marked dates.</p>
+                    <div class="chart-container" style="height: 280px;">
+                        <canvas id="attendanceTrendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Logs & Document Exports Panel -->
+        <div class="row mb-5">
+            <div class="col-lg-7 mb-4">
+                <div class="card-custom h-100">
+                    <h5 class="font-weight-bold mb-3"><i class="bi bi-clock-history text-warning"></i> Recent Registrations</h5>
+                    <p class="text-secondary small mb-3">Latest student profiles added to the system.</p>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-custom text-nowrap m-0" style="font-size: 0.9rem;">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Grade</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for s in recent_students %}
+                                <tr>
+                                    <td class="font-monospace fw-bold">{{ s.student_id }}</td>
+                                    <td>{{ s.name }}</td>
+                                    <td>
+                                        <span class="grade-badge {% if s.grade == 'A' %}grade-badge-a{% elif s.grade == 'B' %}grade-badge-b{% elif s.grade == 'C' %}grade-badge-c{% elif s.grade == 'D' %}grade-badge-d{% elif s.grade == 'E' %}grade-badge-e{% else %}grade-badge-f{% endif %}">
+                                            {{ s.grade }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted py-3">No recent students.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5 mb-4">
+                <div class="card-custom h-100">
+                    <h5 class="font-weight-bold mb-3"><i class="bi bi-printer-fill text-success"></i> Academic Downloads & Audit</h5>
+                    <p class="text-secondary small mb-4">Generate print-ready structured PDF documents directly from SQLite.</p>
+                    
+                    <div class="d-flex flex-column gap-3">
+                        <div class="p-3 border border-secondary border-opacity-25 rounded-4 d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong class="d-block text-primary small">Academic Averages PDF</strong>
+                                <span class="text-secondary" style="font-size: 0.75rem;">Campus overall performance statistics.</span>
+                            </div>
+                            <a href="{{ url_for('reports.download_performance_summary') }}" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                                <i class="bi bi-download"></i> Print
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 8 Modules Grid -->
+        <h3 class="mb-4 text-center font-weight-bold text-gradient-primary">
+            <i class="bi bi-cpu-fill text-accent"></i> Core Portal Submodules
+        </h3>
+        
+        <div class="row">
+            <!-- Module 1 -->
+            <div class="col-md-3 col-sm-6 mb-4 reveal-module reveal-delay-1">
+                <div class="card-custom text-center h-100 d-flex flex-column">
+                    <div class="stat-icon bg-success bg-opacity-10 text-success mx-auto mb-3">
+                        <i class="bi bi-person-plus-fill"></i>
+                    </div>
+                    <h5 class="font-weight-bold mb-2">Student Registration</h5>
+                    <p class="text-secondary small">Handles dynamic marks grade evaluation and remark generation.</p>
+                    <a href="{{ url_for('registration.register_student') }}" class="btn btn-sm btn-outline-success mt-auto w-100">Open Module</a>
+                </div>
+            </div>
+            <!-- Module 2 -->
+            <div class="col-md-3 col-sm-6 mb-4 reveal-module reveal-delay-2">
+                <div class="card-custom text-center h-100 d-flex flex-column">
+                    <div class="stat-icon bg-danger bg-opacity-10 text-danger mx-auto mb-3">
+                        <i class="bi bi-book-half"></i>
+                    </div>
+                    <h5 class="font-weight-bold mb-2">Course Enrollment</h5>
+                    <p class="text-secondary small">Manages courses and enforces credit limits & validation logic.</p>
+                    <a href="{{ url_for('enrollment.enroll_page') }}" class="btn btn-sm btn-outline-danger mt-auto w-100">Open Module</a>
+                </div>
+            </div>
+            <!-- Module 3 -->
+            <div class="col-md-3 col-sm-6 mb-4 reveal-module reveal-delay-3">
+                <div class="card-custom text-center h-100 d-flex flex-column">
+                    <div class="stat-icon bg-primary bg-opacity-10 text-primary mx-auto mb-3">
+                        <i class="bi bi-journal-text"></i>
+                    </div>
+                    <h5 class="font-weight-bold mb-2">Record Management</h5>
+                    <p class="text-secondary small">CRUD records database with event participation analysis using sets.</p>
+                    <a href="{{ url_for('records.manage_records') }}" class="btn btn-sm btn-outline-primary mt-auto w-100">Open Module</a>
+                </div>
+            </div>
+            <!-- Module 4 -->
+            <div class="col-md-3 col-sm-6 mb-4 reveal-module reveal-delay-4">
+                <div class="card-custom text-center h-100 d-flex flex-column">
+                    <div class="stat-icon bg-info bg-opacity-10 text-info mx-auto mb-3">
+                        <i class="bi bi-sort-numeric-down"></i>
+                    </div>
+                    <h5 class="font-weight-bold mb-2">Sort & Search</h5>
+                    <p class="text-secondary small">Visual Bubble/Selection sort & Linear/Binary search engine.</p>
+                    <a href="{{ url_for('sorting_searching.sort_search_page') }}" class="btn btn-sm btn-outline-info mt-auto w-100">Open Module</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Module 5 -->
+            <div class="col-md-3 col-sm-6 mb-4 reveal-module reveal-delay-5">
+                <div class="card-custom text-center h-100 d-flex flex-column">
+                    <div class="stat-icon bg-success bg-opacity-10 text-success mx-auto mb-3">
+                        <i class="bi bi-currency-dollar"></i>
+                    </div>
+                    <h5 class="font-weight-bold mb-2">Fee Calculation</h5>
+                    <p class="text-secondary small">Calculates tuition, hostel, transport fees with client-side reactive summation.</p>
+                    <a href="{{ url_for('fees.calculate_fees') }}" class="btn btn-sm btn-outline-success mt-auto w-100">Open Module</a>
+                </div>
+            </div>
+            <!-- Module 6 -->
+            <div class="col-md-3 col-sm-6 mb-4 reveal-module reveal-delay-6">
+                <div class="card-custom text-center h-100 d-flex flex-column">
+                    <div class="stat-icon bg-warning bg-opacity-10 text-warning mx-auto mb-3">
+                        <i class="bi bi-folder2-open"></i>
+                    </div>
+                    <h5 class="font-weight-bold mb-2">Academic File System</h5>
+                    <p class="text-secondary small">Academic record flat-file handling, backup and report card generator.</p>
+                    <a href="{{ url_for('file_handling.files_page') }}" class="btn btn-sm btn-outline-warning mt-auto w-100">Open Module</a>
+                </div>
+            </div>
+            <!-- Module 7 -->
+            <div class="col-md-3 col-sm-6 mb-4 reveal-module reveal-delay-7">
+                <div class="card-custom text-center h-100 d-flex flex-column">
+                    <div class="stat-icon bg-danger bg-opacity-10 text-danger mx-auto mb-3">
+                        <i class="bi bi-search"></i>
+                    </div>
+                    <h5 class="font-weight-bold mb-2">Dir Scanner</h5>
+                    <p class="text-secondary small">Scans folder structure, raising user-defined exceptions for errors.</p>
+                    <a href="{{ url_for('directory_scan.scan_page') }}" class="btn btn-sm btn-outline-danger mt-auto w-100">Open Module</a>
+                </div>
+            </div>
+            <!-- Module 8 -->
+            <div class="col-md-3 col-sm-6 mb-4 reveal-module reveal-delay-8">
+                <div class="card-custom text-center h-100 d-flex flex-column">
+                    <div class="stat-icon bg-primary bg-opacity-10 text-primary mx-auto mb-3">
+                        <i class="bi bi-graph-up-arrow"></i>
+                    </div>
+                    <h5 class="font-weight-bold mb-2">Performance Analytics</h5>
+                    <p class="text-secondary small">Pandas descriptive statistics & Matplotlib dynamic chart renderer.</p>
+                    <a href="{{ url_for('analytics.analytics_page') }}" class="btn btn-sm btn-outline-primary mt-auto w-100">Open Module</a>
+                </div>
+            </div>
+        </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // 1. Counters Animation
+        const runCounters = () => {
+            const counters = document.querySelectorAll(".counter-val");
+            counters.forEach(counter => {
+                const target = +counter.getAttribute("data-target");
+                if (isNaN(target)) return;
+                const duration = 1200; // ms
+                const stepTime = 15;
+                const steps = duration / stepTime;
+                const increment = target / steps;
+                let current = 0;
+                
+                const timer = setInterval(() => {
+                    current += increment;
+                    if (current >= target) {
+                        counter.innerText = target.toLocaleString();
+                        clearInterval(timer);
+                    } else {
+                        counter.innerText = Math.ceil(current).toLocaleString();
+                    }
+                }, stepTime);
+            });
+
+            const floatCounters = document.querySelectorAll(".counter-val-float");
+            floatCounters.forEach(counter => {
+                const target = parseFloat(counter.getAttribute("data-target"));
+                if (isNaN(target)) return;
+                const duration = 1200;
+                const stepTime = 15;
+                const steps = duration / stepTime;
+                const increment = target / steps;
+                let current = 0;
+                
+                const timer = setInterval(() => {
+                    current += increment;
+                    if (current >= target) {
+                        counter.innerText = target.toFixed(1);
+                        clearInterval(timer);
+                    } else {
+                        counter.innerText = current.toFixed(1);
+                    }
+                }, stepTime);
+            });
+        };
+
+        // 2. Chart.js SaaS Admin Visualizations
+        let chartsInitialized = false;
+        let gradesChartInstance = null;
+        let feeRatioChartInstance = null;
+        let coursePopChartInstance = null;
+        let attendanceTrendChartInstance = null;
+
+        function initAdminCharts() {
+            if (chartsInitialized) return;
+
+            const gradesCtxEl = document.getElementById('gradesChart');
+            const feeCtxEl = document.getElementById('feeRatioChart');
+            const courseCtxEl = document.getElementById('coursePopularityChart');
+            const trendCtxEl = document.getElementById('attendanceTrendChart');
+
+            if (!gradesCtxEl || !feeCtxEl || !courseCtxEl || !trendCtxEl) return;
+
+            const gradesLabels = {{ stats.grades_labels | tojson }};
+            const gradesValues = {{ stats.grades_values | tojson }};
+            const courseLabels = {{ stats.course_labels | tojson }};
+            const courseValues = {{ stats.course_values | tojson }};
+            const feeLabels = {{ stats.fee_labels | tojson }};
+            const feeValues = {{ stats.fee_values | tojson }};
+            const attendanceStatus = {{ stats.attendance_status | tojson }};
+            const trendDates = {{ stats.trend_dates | tojson }};
+            const trendPresent = {{ stats.trend_present | tojson }};
+            const trendAbsent = {{ stats.trend_absent | tojson }};
+
+            const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+            const textMutedColor = isDark ? '#94a3b8' : '#64748b';
+            const gridColor = isDark ? 'rgba(51, 65, 85, 0.5)' : 'rgba(229, 231, 235, 0.5)';
+
+            // 1. Grades distribution bar chart
+            gradesChartInstance = new Chart(gradesCtxEl.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: gradesLabels,
+                    datasets: [{
+                        label: 'Number of Students',
+                        data: gradesValues,
+                        backgroundColor: [
+                            'rgba(59, 130, 246, 0.75)', // A
+                            'rgba(16, 185, 129, 0.75)', // B
+                            'rgba(245, 158, 11, 0.75)', // C
+                            'rgba(239, 68, 68, 0.75)',  // D
+                            'rgba(139, 92, 246, 0.75)'  // F
+                        ],
+                        borderRadius: 8,
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: gridColor },
+                            ticks: { color: textMutedColor, stepSize: 1 }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: textMutedColor }
+                        }
+                    }
+                }
+            });
+
+            const feeColors = feeLabels.map(label => {
+                if (label === 'Fully Paid' || label === 'Paid') return 'rgba(16, 185, 129, 0.85)';
+                if (label === 'Partially Paid') return 'rgba(245, 158, 11, 0.85)';
+                return 'rgba(239, 68, 68, 0.85)'; // Unpaid
+            });
+
+            // 2. Fee payment ratio Doughnut chart
+            feeRatioChartInstance = new Chart(feeCtxEl.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: feeLabels,
+                    datasets: [{
+                        data: feeValues,
+                        backgroundColor: feeColors,
+                        borderWidth: 2,
+                        borderColor: isDark ? '#1e293b' : '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: textMutedColor, boxWidth: 15, padding: 15 }
+                        }
+                    },
+                    cutout: '65%'
+                }
+            });
+
+            // 3. Course Popularity horizontal bar chart
+            coursePopChartInstance = new Chart(courseCtxEl.getContext('2d'), {
+                type: 'bar',
+                indexAxis: 'y',
+                data: {
+                    labels: courseLabels,
+                    datasets: [{
+                        label: 'Enrollments',
+                        data: courseValues,
+                        backgroundColor: 'rgba(236, 72, 153, 0.75)',
+                        borderRadius: 6,
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: gridColor },
+                            ticks: { color: textMutedColor, stepSize: 1 }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: { color: textMutedColor }
+                        }
+                    }
+                }
+            });
+
+            // 4. Attendance trends Line chart
+            attendanceTrendChartInstance = new Chart(trendCtxEl.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: trendDates,
+                    datasets: [
+                        {
+                            label: 'Present Students',
+                            data: trendPresent,
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.05)',
+                            borderWidth: 3,
+                            tension: 0.3,
+                            fill: true
+                        },
+                        {
+                            label: 'Absent Students',
+                            data: trendAbsent,
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.05)',
+                            borderWidth: 3,
+                            tension: 0.3,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: textMutedColor }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: gridColor },
+                            ticks: { color: textMutedColor, stepSize: 1 }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: textMutedColor }
+                        }
+                    }
+                }
+            });
+
+            chartsInitialized = true;
+            runCounters();
+        }
+
+        function destroyAdminCharts() {
+            if (gradesChartInstance) {
+                gradesChartInstance.destroy();
+                gradesChartInstance = null;
+            }
+            if (feeRatioChartInstance) {
+                feeRatioChartInstance.destroy();
+                feeRatioChartInstance = null;
+            }
+            if (coursePopChartInstance) {
+                coursePopChartInstance.destroy();
+                coursePopChartInstance = null;
+            }
+            if (attendanceTrendChartInstance) {
+                attendanceTrendChartInstance.destroy();
+                attendanceTrendChartInstance = null;
+            }
+            chartsInitialized = false;
+        }
+
+        // Initialize admin charts on load
+        initAdminCharts();
+
+        // Listen for theme changes to redraw charts dynamically
+        window.addEventListener("themeChanged", function (e) {
+            destroyAdminCharts();
+            initAdminCharts();
+        });
+
+        // 3. Student Grade Lookup AJAX Logic
+        const lookupForm = document.getElementById("studentLookupForm");
+        const lookupInput = document.getElementById("lookupStudentId");
+        const loader = document.getElementById("lookupLoader");
+        const errorDiv = document.getElementById("lookupError");
+        const resultContainer = document.getElementById("lookupResultContainer");
+
+        if (lookupForm) {
+            lookupForm.addEventListener("submit", function(e) {
+                e.preventDefault();
+                const studentId = lookupInput.value.trim();
+                if (!studentId) return;
+
+                errorDiv.classList.add("d-none");
+                resultContainer.classList.add("d-none");
+                loader.classList.remove("d-none");
+
+                fetch(`/records/lookup/${encodeURIComponent(studentId)}`)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error("Student not found");
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        loader.classList.add("d-none");
+                        if (data.success && data.student) {
+                            const s = data.student;
+                            document.getElementById("resStudentName").innerText = s.name;
+                            document.getElementById("resStudentId").innerText = s.student_id;
+                            document.getElementById("resStudentGPA").innerText = "GPA: " + s.gpa;
+                            document.getElementById("resStudentEmail").innerText = s.email;
+                            document.getElementById("resStudentDOB").innerText = s.dob;
+                            document.getElementById("resStudentClubs").innerText = s.clubs || "None";
+                             const gradeEl = document.getElementById("resStudentGrade");
+                             gradeEl.innerText = s.grade;
+                             gradeEl.className = "grade-badge ms-1";
+                             if (s.grade === 'A') gradeEl.classList.add("grade-badge-a");
+                             else if (s.grade === 'B') gradeEl.classList.add("grade-badge-b");
+                             else if (s.grade === 'C') gradeEl.classList.add("grade-badge-c");
+                             else if (s.grade === 'D') gradeEl.classList.add("grade-badge-d");
+                             else if (s.grade === 'E') gradeEl.classList.add("grade-badge-e");
+                             else if (s.grade === 'F') gradeEl.classList.add("grade-badge-f");
+                            document.getElementById("resStudentRemarks").innerText = s.remarks;
+                            
+                            // Render PDF actions
+                            document.getElementById("btnPdfReportCard").href = `/reports/pdf/report-card/${s.student_id}`;
+                            document.getElementById("btnPdfAttendance").href = `/reports/pdf/attendance/${s.student_id}`;
+                            document.getElementById("btnPdfReceipt").href = `/reports/pdf/fee-receipt/${s.student_id}`;
+                            
+                            // Render Courses Badges
+                            const coursesDiv = document.getElementById("resStudentCourses");
+                            coursesDiv.innerHTML = "";
+                            if (s.courses && s.courses.length > 0) {
+                                s.courses.forEach(c => {
+                                    const span = document.createElement("span");
+                                    span.className = "course-badge";
+                                    span.innerHTML = `<i class="bi bi-book-fill me-1 text-danger"></i> ${c.course_code} - ${c.course_name} (${c.credits} Credits)`;
+                                    coursesDiv.appendChild(span);
+                                });
+                            } else {
+                                coursesDiv.innerHTML = `<span class="text-muted small">No active course enrollments.</span>`;
+                            }
+
+                            // Render Fees Status
+                            if (s.fees) {
+                                document.getElementById("resStudentFeeTotal").innerText = "$" + s.fees.total_fee.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                                const statusEl = document.getElementById("resStudentFeeStatus");
+                                statusEl.innerText = s.fees.paid_status;
+                                if (s.fees.paid_status === "Paid" || s.fees.paid_status === "Fully Paid") {
+                                    statusEl.className = "badge bg-success bg-opacity-15 text-success p-2";
+                                } else if (s.fees.paid_status === "Partially Paid") {
+                                    statusEl.className = "badge bg-warning bg-opacity-15 text-warning p-2";
+                                } else {
+                                    statusEl.className = "badge bg-danger bg-opacity-15 text-danger p-2";
+                                }
+                            } else {
+                                document.getElementById("resStudentFeeTotal").innerText = "$0.00";
+                                document.getElementById("resStudentFeeStatus").innerText = "N/A";
+                                document.getElementById("resStudentFeeStatus").className = "badge bg-secondary p-2";
+                            }
+
+                            // Reveal result container with animation
+                            resultContainer.classList.remove("d-none");
+                        } else {
+                            errorDiv.innerText = "Error parsing student records.";
+                            errorDiv.classList.remove("d-none");
+                        }
+                    })
+                    .catch(err => {
+                        loader.classList.add("d-none");
+                        errorDiv.innerText = "Student ID not found in database. Try a seeded ID (e.g. '1RV22CS001').";
+                        errorDiv.classList.remove("d-none");
+                    });
+            });
+            
+            // Auto submit lookup on load for students
+            {% if session.role == 'student' %}
+            setTimeout(() => {
+                lookupForm.dispatchEvent(new Event("submit"));
+            }, 100);
+            {% endif %}
+        }
+    });
+</script>
+{% endblock %}

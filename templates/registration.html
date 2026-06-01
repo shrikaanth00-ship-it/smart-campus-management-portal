@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+
+{% block title %}Student Registration - Smart Campus{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card-custom">
+                <h3 class="font-weight-bold mb-4">
+                    <i class="bi bi-person-badge-fill text-success"></i> Student Registration Portal
+                </h3>
+                <p class="text-secondary mb-4">
+                    Complete this form to register a new student. The system will automatically calculate the academic grade classification and appropriate advisory remarks in real time upon submission.
+                </p>
+
+                <form action="{{ url_for('registration.add_student') }}" method="POST" class="needs-validation" novalidate>
+                    <div class="row">
+                        <!-- Student ID -->
+                        <div class="col-md-6 mb-3">
+                            <label for="student_id" class="form-label font-weight-bold">Student ID (Roll Number / USN)</label>
+                            <input type="text" class="form-control form-control-custom" id="student_id" name="student_id" placeholder="e.g. 1RV22CS001" required pattern="^[a-zA-Z0-9\-]+$">
+                            <div class="invalid-feedback">
+                                Please enter a valid alphanumeric Student ID.
+                            </div>
+                        </div>
+
+                        <!-- Full Name -->
+                        <div class="col-md-6 mb-3">
+                            <label for="name" class="form-label font-weight-bold">Full Name</label>
+                            <input type="text" class="form-control form-control-custom" id="name" name="name" placeholder="e.g. John Doe" required>
+                            <div class="invalid-feedback">
+                                Full name is required.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <!-- Email -->
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label font-weight-bold">Email Address</label>
+                            <input type="email" class="form-control form-control-custom" id="email" name="email" placeholder="e.g. john.doe@campus.edu" required>
+                            <div class="invalid-feedback">
+                                Please enter a valid email address.
+                            </div>
+                        </div>
+
+                        <!-- Date of Birth -->
+                        <div class="col-md-6 mb-3">
+                            <label for="dob" class="form-label font-weight-bold">Date of Birth</label>
+                            <input type="date" class="form-control form-control-custom" id="dob" name="dob" required>
+                            <div class="invalid-feedback">
+                                Date of Birth is required.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <!-- Marks -->
+                        <div class="col-md-6 mb-3">
+                            <label for="marks" class="form-label font-weight-bold">Academic Performance Marks (0 - 100)</label>
+                            <input type="number" class="form-control form-control-custom" id="marks" name="marks" placeholder="e.g. 85" min="0" max="100" required>
+                            <div class="invalid-feedback">
+                                Marks must be an integer between 0 and 100.
+                            </div>
+                        </div>
+
+                        <!-- Extracurricular Clubs (For Set Analysis) -->
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label font-weight-bold d-block">Club Participations (Set Operations)</label>
+                            <div class="d-flex flex-wrap gap-3 mt-2">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="clubs" value="Sports" id="club_sports">
+                                    <label class="form-check-label" for="club_sports">
+                                        Sports Club
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="clubs" value="Coding" id="club_coding">
+                                    <label class="form-check-label" for="club_coding">
+                                        Coding Club
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="clubs" value="Drama" id="club_drama">
+                                    <label class="form-check-label" for="club_drama">
+                                        Drama Club
+                                    </label>
+                                </div>
+                            </div>
+                            <small class="text-secondary d-block mt-1">Check clubs this student belongs to. Used in Module 3's Set operations.</small>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="mt-4 d-flex justify-content-end">
+                        <button type="submit" class="btn btn-primary-custom d-flex align-items-center gap-2">
+                            <i class="bi bi-save-fill"></i> Save Registration
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
