@@ -1,5 +1,7 @@
 Flask
+gunicorn
 pandas
 numpy
 matplotlib
 reportlab
+Werkzeug
